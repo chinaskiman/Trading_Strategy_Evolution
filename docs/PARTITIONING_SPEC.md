@@ -18,6 +18,16 @@ Before any research, approve and freeze a versioned split manifest. It must iden
 
 After the required access authorization, an integrity process may calculate hashes, schema/row counts, timestamp and OHLC validity counts, duplicate/gap counts, and rejection reasons across protected data **without exposing market outcomes**. Keep its detailed outputs local and access-controlled; publish only approved aggregate quality findings. Do not treat an integrity pass as permission for research or final evaluation. Record every protected-block access with actor, purpose, authorization, partition/manifest ID, timestamp, code and configuration hashes, artifacts produced, and whether results were disclosed. No access-control software is implemented yet; these are requirements for a later approved task.
 
+### Separate final OOS permissions
+
+S11–S12 require three distinct Director authorizations, granted only for named actors, operations, partitions, outputs, and time windows. One grant never implies another:
+
+1. **Integrity processing:** A designated data steward may perform only bounded checks such as hashes and validation counts. The steward receives the minimum raw-data access needed, with no permission to train or select models. Reports to model-developing agents must omit prices, returns, labels, strategy outcomes, and diagnostics that reveal them.
+2. **Final model evaluation:** A separate authorization may permit a frozen model and protocol to be evaluated on final OOS. An integrity grant does not permit this test. The evaluator must log the exact model, code, configuration, manifest, and outputs; results remain sealed until release is authorized.
+3. **Result disclosure:** A separate authorization specifies which final OOS results may be released, to whom, and when. Permission to run the test does not permit disclosure or iterative feedback to model developers.
+
+Record each grant and every access or disclosure in the protected access log, including authorizing Director decision, scope, actor, time, artifacts, and expiry or completion. Expired or out-of-scope grants require renewed authorization. These are policy requirements, not implemented access-control claims.
+
 The preliminary whole-file structural scan of the supplied M15 CSV was disclosed in [DATA-0001](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7652791149) before any exact blocks were assigned. It did not report strategy outcomes. Do not extend that scan into protected outcome analysis.
 
 ## Point-in-time and cross-boundary leakage prevention
@@ -36,6 +46,12 @@ For each block, derive the minimum historical context from the **approved** maxi
 ## Walk-forward retraining policy gate
 
 The default while no retraining protocol is approved is a **frozen method** selected on S01–S06; do not add S07–S10 to training or retune from their outcomes. Proposed optional policy for separate approval: at each boundary, train only on eligible earlier data under a fixed schedule, fixed algorithm/configuration and predeclared label/purge rules; then evaluate the next unopened block once. For example, S07 may join training for S08 only after S07 has been evaluated and only if the Director approves that rule in advance. If reused, S07 ceases to be independent test data for later work. Never use a later block to retrain for an earlier evaluation, and never count reused blocks as fresh independent evidence. Log each fold's training IDs, evaluation ID, model/configuration version, seed, data/manifest hashes, retraining event, and disclosed results.
+
+### Repeated result exposure and method selection
+
+Register **every** hypothesis and configuration exposed to S07–S10, including failed, partial, repeated, and negative runs. An exposure is any viewing or release of a block's performance, returns, labels, outcome-conditioned diagnostics, candidate rankings, or even a pass/fail signal that could guide a later choice. A rerun under a new code or configuration version does not make an already viewed block untouched again. Log the block, hypothesis and configuration IDs, code/data/manifest hashes, actor, time, reason, output recipients, fields disclosed, and whether the result influenced continuation or selection. Structural integrity counts that reveal no outcomes remain separately logged under the integrity policy.
+
+**Default until separately approved: no selection or continuation decision based on walk-forward results.** Evaluate only the method frozen on S01–S06 under a predeclared protocol; keep performance outputs sealed from model-developing agents until an approved disclosure step. Before opening a block for any comparative or adaptive procedure, approve a candidate budget and a written selection/continuation rule, including allowed recipients, result fields, and disclosure timing. No numeric budget is assumed here. Repeated comparison or choosing a method after seeing walk-forward results turns those blocks into selection data; the selected performance must not be reported as independent confirmation. Preserve the full exposure history and label any later use accordingly. Final OOS cannot be used to repair this loss of independence without its own prior authorization.
 
 ## Current blockers and next gate
 

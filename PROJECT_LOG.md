@@ -45,3 +45,11 @@ Chronological work history. Dates use the Project Director's Asia/Tehran timezon
 - **Known issues:** Broker timestamp provenance and session mapping, native overlapping H1/H4 exports, and related metadata remain missing. Git CLI push remains blocked by Git Credential Manager; remote documentation commits use the authenticated GitHub connection with local fetch/tree verification.
 - **Next:** Obtain and review missing metadata and exports; obtain independent review of the proposed partitioning controls. No data split, protected-sample analysis, Stage B code, or merge is authorized by this entry.
 
+## 2026-12-12 — DATA-0001 Stage A review clarifications
+
+- **Files changed:** `docs/PARTITIONING_SPEC.md` and this append-only `PROJECT_LOG.md` entry. SCI-0001 and the approved 6–4–2 allocation were left unchanged.
+- **What and why:** Addressed [REVIEW-DATA-0001-B](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/5#issuecomment-7652975111): every walk-forward result exposure must be registered; default selection from S07–S10 is prohibited until a candidate budget and selection/continuation/disclosure policy is separately approved. Final OOS integrity checks, model evaluation, and result release require distinct Director authorizations and least-privilege access.
+- **Checks and result:** Confirmed the branch matched remote PR #5 before editing. Documentation whitespace, changed-file, raw-data ignore, and baseline-hash checks are reported with the correction commit. No application build, CI, physical split, or protected-sample analysis was performed.
+- **Known issues:** Broker metadata, native overlapping H1/H4 exports, boundary method, warm-up, purge/embargo, and retraining details remain unresolved. DATA-0001 Stage B remains on hold; PR #5 remains stacked on unmerged PR #4.
+- **Next:** Commit the focused documentation correction, update PR #5, and request independent re-review without merging either PR.
+
