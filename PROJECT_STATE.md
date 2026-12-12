@@ -2,17 +2,19 @@
 
 **Updated:** 2026-12-12 (Asia/Tehran)
 
-**Active task:** PHASE0-0002 — establish the project foundation
+**Active task:** PHASE0-0002 post-merge handoff; no application implementation is active
 
-**Status:** Foundation documentation committed on `bootstrap/project-foundation`. Draft PR #2 is open and unmerged. REVIEW-0002 completed with changes requested; focused corrections are being submitted for independent re-review.
+**Status:** Foundation PR #2 was approved in REVIEW-0003 and merged into `main` by Project Director instruction. The post-merge state and log update is proposed on `docs/phase0-post-merge-state` for review.
 
 **Current phase:** 0 — project foundation. No Rust application or experiments exist.
 
 **Task issue:** https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/1
 
-**Draft pull request:** https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/2
+**Foundation pull request (merged):** https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/2
 
-**Reviewed commit:** `36683be6a6844611dd2d92af5ca325a6c8d62e22`
+**Reviewed head:** `b3d0ac00ec8dee7482c38c5f27accadb55284a46`
+
+**Merged `main` commit:** `fb6a071c931bd1c3acf8e23e021550a10ac06f79`
 
 ## Verified observations
 
@@ -23,13 +25,13 @@
 ## Verification provenance
 
 - **Codex local checks:** File presence, `git diff --check origin/main...HEAD`, clean working-tree status, SHA-256 comparison before/after the Pine move, and equality of the raw Pine file's Git blob and the stored blob. These are local checks, not CI results.
-- **REVIEW-0002 remote inspection:** ChatGPT inspected repository content and Git blob `46d0ff4db09745424f57906b45ee79b97cb71740` at reviewed commit `36683be6a6844611dd2d92af5ca325a6c8d62e22`. ChatGPT did not independently recompute the raw-file SHA-256. No Rust build or CI check has been run.
+- **Remote reviews:** REVIEW-0002 inspected repository content and Git blob `46d0ff4db09745424f57906b45ee79b97cb71740` at `36683be6a6844611dd2d92af5ca325a6c8d62e22`. REVIEW-0003 approved the focused correction at `b3d0ac00ec8dee7482c38c5f27accadb55284a46` for Project Director merge. Neither review independently recomputed the raw-file SHA-256 or ran a Rust build or CI check.
 
 ## Approved scope and handoff
 
 - Initial instrument XAUUSD; 1H and 4H level detection; 15M entry observation; horizontal support and resistance; rejection as the first setup branch.
 - Offline data import precedes live API integration. No live trading execution.
-- This task contains documentation and the byte-preserved baseline only. The draft PR requires independent re-review; do not merge before the Project Director's final decision.
+- PHASE0-0002 documentation and the byte-preserved baseline are merged on `main`. Further application or scientific work needs a separate approved task.
 
 ## Blockers and unresolved decisions
 
@@ -39,4 +41,4 @@
 
 ## Next handoff
 
-Independently re-review the focused REVIEW-0002 corrections on draft PR #2. Keep the PR unmerged pending the Project Director's decision. After approval, specify the first XAUUSD offline data import and point-in-time validation task without implying strategy outcomes.
+Review the post-merge state/log update. Then open a separate task for the first XAUUSD offline data import specification and point-in-time validation, including broker timezone, DST and session calendars, symbol precision, and historical feed revisions. Strategy outcomes and thresholds remain unresolved.
