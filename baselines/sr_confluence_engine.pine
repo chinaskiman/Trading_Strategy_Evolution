@@ -1,0 +1,712 @@
+//@version=6
+indicator("S/R Confluence Engine [Multi-Factor + HTF + ATR Width + Trend Zones]", shorttitle="SR-Conf", overlay=true, max_boxes_count=500, max_lines_count=500, max_labels_count=500)
+
+// ============================================================================
+// PHILOSOPHY
+// Support/Resistance is a probability, not a certainty. Every level here gets
+// a 0-100 confidence score built from independent factors that agree with
+// each other. Broken levels are shown greyed out, not deleted - a broken
+// level is still useful information (former support -> resistance) - but
+// their box/line freezes in place at the moment of the break instead of
+// dragging across every future bar.
+//
+// Zone width adapts to volatility (ATR-based), and only the strongest zones
+// near current price get a text label, to keep a busy chart readable.
+//
+// Trend Zones extend the same idea to diagonal levels. Detection searches for
+// a line that acts as a genuine floor (support) or ceiling (resistance) -
+// almost all recent same-type pivots stay on the correct side of it - rather
+// than a regression line fit through the middle of the points, which is the
+// wrong kind of line for this job (a trendline should bound price, not
+// average through it). The search anchors on the newest pivot and reaches as
+// far back as it can while staying within a small violation tolerance,
+// preferring the longest valid line. New trendlines get a grace period before
+// they're eligible for eviction, so a genuinely good line has a chance to
+// prove itself with real touches instead of being displaced immediately by
+// whatever formed most recently.
+// ============================================================================
+
+// ---------------- Inputs ----------------
+grpDetect = "Detection"
+pivotLen      = input.int(5, "Pivot Lookback (bars each side)", minval=2, group=grpDetect)
+widthMode     = input.string("ATR Multiple", "Zone Width Mode", options=["Percentage", "ATR Multiple"], group=grpDetect)
+mergeTolPct   = input.float(0.25, "Zone Width (%) [Percentage mode / ATR fallback]", minval=0.01, step=0.05, group=grpDetect) / 100
+atrLen        = input.int(14, "ATR Length [ATR mode]", minval=1, group=grpDetect)
+atrMult       = input.float(0.5, "Zone Width (x ATR) [ATR mode]", minval=0.05, step=0.05, group=grpDetect)
+maxZones      = input.int(25, "Max Zones Tracked", minval=5, maxval=100, group=grpDetect)
+
+grpScore = "Confluence Scoring"
+volLookback   = input.int(20, "Volume SMA Lookback", group=grpScore)
+volWeight     = input.float(25, "Volume Weight", minval=0, group=grpScore)
+roundWeight   = input.float(20, "Round-Number Weight", minval=0, group=grpScore)
+roundStepIn   = input.float(0.0, "Round-Number Step (0 = Auto)", minval=0, group=grpScore)
+touchWeight   = input.float(15, "Per-Touch Weight", minval=0, group=grpScore)
+decayPerBar   = input.float(0.03, "Strength Decay / Bar Since Last Touch", minval=0, group=grpScore)
+minStrength   = input.float(15, "Minimum Strength To Display", minval=0, maxval=100, group=grpScore)
+directionMalusWeight = input.float(30, "Direction Balance Malus Weight", minval=0, group=grpScore, tooltip="Penalizes zones tested from both directions roughly equally, vs. only ever tested from one side. Backtested finding: single-direction zones showed about 2x the forward reaction of both-direction zones, holding up under multiple regression, touch-matched comparison, and persistence checks. Penalty scales continuously with how balanced the touches are (0 = all one side, max = perfectly balanced). Max penalty = this value / 2. Affects the displayed score only - does not change zone creation, decay, or eviction internally.")
+
+grpHTF = "Higher Timeframe"
+useHTF        = input.bool(true, "Add HTF Confluence", group=grpHTF)
+htf           = input.timeframe("240", "Higher Timeframe", group=grpHTF)
+htfLen        = input.int(3, "HTF Pivot Lookback", group=grpHTF)
+htfBonus      = input.float(20, "HTF Confluence Bonus", minval=0, group=grpHTF)
+
+grpStyle = "Style"
+showLabels    = input.bool(true, "Show Score Labels", group=grpStyle)
+maxLabels     = input.int(6, "Max Zone Labels Shown", minval=1, maxval=20, group=grpStyle, tooltip="Only the strongest zones within the label range get text, to avoid overlapping labels on a busy chart.")
+labelRangePct = input.float(2.0, "Label Range (% from price)", minval=0.1, step=0.1, group=grpStyle, tooltip="Only zones within this percent of the current close are eligible for a label at all.")
+resColor      = input.color(color.red, "Resistance Color", group=grpStyle)
+supColor      = input.color(color.green, "Support Color", group=grpStyle)
+brokenColor   = input.color(color.gray, "Broken Level Color", group=grpStyle)
+htfBorderColor= input.color(color.orange, "HTF Border Color", group=grpStyle)
+
+grpTrend = "Trend Zones (Dynamic S/R)"
+enableTrend       = input.bool(true, "Enable Trend Zones", group=grpTrend)
+minPivotCount     = input.int(3, "Min Pivots Before Searching", minval=2, maxval=10, group=grpTrend)
+maxPivotCount     = input.int(40, "Pivot Buffer Size", minval=10, maxval=150, group=grpTrend, tooltip="How many recent same-type pivots the search can reach back through. Higher finds longer/older trendlines but costs more to compute per pivot (roughly buffer-size squared) - raise cautiously and watch for performance issues.")
+minSlopeAtr       = input.float(0.02, "Min Slope (x ATR per bar)", minval=0.0, step=0.01, group=grpTrend, tooltip="Rejects near-flat lines - those are already covered by horizontal zones.")
+maxSlopeAtr       = input.float(2.0, "Max Slope (x ATR per bar)", minval=0.1, step=0.1, group=grpTrend, tooltip="Rejects near-vertical lines that are just noise between two points.")
+maxViolationPct   = input.float(5.0, "Max Pivot Violations Allowed (%)", minval=0, maxval=30, step=0.5, group=grpTrend, tooltip="Percent of the pivots in a candidate's span allowed to sit on the wrong side of the line before rejecting it as not a real floor/ceiling.")
+maxTrendPerSide   = input.int(6, "Max Trendlines Per Side", minval=1, maxval=15, group=grpTrend)
+evictionGraceBars = input.int(100, "Eviction Grace Period (bars)", minval=0, maxval=1000, group=grpTrend, tooltip="A newly created trendline can't be evicted by the per-side cap until it's at least this old, so it gets a chance to prove itself with real touches before competing for a slot.")
+trendAtrMult      = input.float(0.3, "Trend Zone Width (x ATR)", minval=0.05, step=0.05, group=grpTrend, tooltip="Separate from the horizontal zone width, so line thickness can be tuned independently.")
+maxTrendLabels    = input.int(4, "Max Trend Labels Shown", minval=1, maxval=15, group=grpTrend, tooltip="Only the strongest trend zones within the label range get text - same declutter approach as the horizontal zones. Broken trend zones never show a label, just the frozen grey line.")
+trendLabelRangePct= input.float(3.0, "Trend Label Range (% from price)", minval=0.1, step=0.1, group=grpTrend, tooltip="Only trend zones within this percent of current price are eligible for a label.")
+trendResColor     = input.color(color.red, "Trend Resistance Color", group=grpTrend)
+trendSupColor     = input.color(color.green, "Trend Support Color", group=grpTrend)
+
+
+// ---------------- State: horizontal zones (persists across bars) ----------------
+var float[] zPrice     = array.new<float>(0)
+var float[] zStrength  = array.new<float>(0)
+var float[] zWidth     = array.new<float>(0)   // absolute price half-width, fixed at creation
+var int[]   zTouches   = array.new<int>(0)
+var bool[]  zIsRes     = array.new<bool>(0)
+var int[]   zLastTouch = array.new<int>(0)
+var bool[]  zBroken    = array.new<bool>(0)
+var bool[]  zIsHTF     = array.new<bool>(0)
+var int[]   zBelowCount = array.new_int(0)   // approach-direction tracking for the direction malus
+var int[]   zAboveCount = array.new_int(0)
+var box[]   zBox       = array.new<box>(0)
+var label[] zLabel     = array.new<label>(0)
+
+// ---------------- State: trend zones ----------------
+var int[]      tStartBar    = array.new_int(0)     // earliest anchor bar (fixed forever - left visual endpoint)
+var int[]      tAnchorBar   = array.new_int(0)      // most recent reference bar (moves forward on refit)
+var float[]    tAnchorPrice = array.new_float(0)    // line's price at tAnchorBar (updates on refit)
+var float[]    tSlope       = array.new_float(0)    // price change per bar (updates on refit)
+var float[]    tWidth       = array.new_float(0)    // fixed at creation
+var float[]    tStrength    = array.new_float(0)
+var int[]      tTouches     = array.new_int(0)
+var bool[]     tIsRes       = array.new_bool(0)
+var int[]      tLastTouch   = array.new_int(0)
+var int[]      tCreatedBar  = array.new_int(0)      // for eviction grace period
+var bool[]     tBroken      = array.new_bool(0)
+var line[]     tTopLine     = array.new<line>(0)
+var line[]     tBotLine     = array.new<line>(0)
+var linefill[] tFill        = array.new<linefill>(0)
+var label[]    tLabel       = array.new<label>(0)
+
+// rolling buffers of recent confirmed swing pivots, used only to fit new trendline candidates
+recentPivotCap = maxPivotCount + 5
+var int[]   recentHighBar   = array.new_int(0)
+var float[] recentHighPrice = array.new_float(0)
+var int[]   recentLowBar    = array.new_int(0)
+var float[] recentLowPrice  = array.new_float(0)
+
+// alert flags live in an array (index 0 = test, 1 = break) because Pine
+// functions can mutate array contents but cannot reassign a plain outer-scope
+// scalar variable directly. Shared by horizontal and trend zones.
+var bool[] srFlags = array.new<bool>(2, false)
+array.set(srFlags, 0, false)
+array.set(srFlags, 1, false)
+
+// declared here (not down with the rest of pivot detection) because
+// tryCreateTrendline references it directly, and Pine requires a variable to
+// be declared above any function definition that uses it - not just above
+// where the function is called
+atrVal = ta.atr(atrLen)
+
+// ---------------- Helpers: horizontal zones ----------------
+autoRoundStep(p) =>
+    mag = math.pow(10, math.floor(math.log10(p)))
+    mag / 2
+
+roundScore(p) =>
+    step = roundStepIn == 0.0 ? autoRoundStep(p) : roundStepIn
+    nearest = math.round(p / step) * step
+    dist = math.abs(p - nearest)
+    1.0 - math.min(dist / (step / 2), 1.0)
+
+// Continuous penalty for zones tested from both directions roughly equally.
+// 0 when every touch has come from the same side; scales up toward
+// directionMalusWeight/2 as the touches become perfectly balanced between
+// above and below. Computed fresh from the running counts each time, not
+// baked into zStrength, so it never compounds or double-applies.
+directionMalus(i) =>
+    below = array.get(zBelowCount, i)
+    above = array.get(zAboveCount, i)
+    total = below + above
+    total > 0 ? directionMalusWeight * math.min(below, above) / total : 0.0
+
+// Absolute half-width for a new zone: ATR-multiple (preferred) with a
+// percentage fallback if ATR isn't available yet, plus a tiny floor so a
+// zone can never collapse to a zero-width line.
+computeWidth(price, atrAtPoint) =>
+    useAtr = widthMode == "ATR Multiple" and not na(atrAtPoint) and atrAtPoint > 0
+    w = useAtr ? atrMult * atrAtPoint : mergeTolPct * price
+    math.max(w, price * 0.0001)
+
+// Trend zones get their own width multiplier so their thickness can be tuned
+// independently of the horizontal zones' width.
+computeTrendWidth(price, atrAtPoint) =>
+    math.max(trendAtrMult * atrAtPoint, price * 0.0001)
+
+zoneColor(strength, isRes, broken) =>
+    baseCol = broken ? brokenColor : (isRes ? resColor : supColor)
+    t = broken ? 85 : int(math.round(88 - (strength / 100) * 68))
+    color.new(baseCol, t)
+
+updateVisual(i, showLabel) =>
+    p        = array.get(zPrice, i)
+    strength = array.get(zStrength, i)
+    effStrength = math.max(strength - directionMalus(i), 0.0)
+    isRes    = array.get(zIsRes, i)
+    broken   = array.get(zBroken, i)
+    touches  = array.get(zTouches, i)
+    isHtf    = array.get(zIsHTF, i)
+    w        = array.get(zWidth, i)
+    top      = p + w
+    bot      = p - w
+    col      = zoneColor(effStrength, isRes, broken)
+    bCol     = isHtf ? htfBorderColor : col
+    b        = array.get(zBox, i)
+    box.set_top(b, top)
+    box.set_bottom(b, bot)
+    box.set_bgcolor(b, col)
+    box.set_border_color(b, bCol)
+    box.set_border_width(b, isHtf ? 2 : 1)
+    l = array.get(zLabel, i)
+    if showLabels and showLabel
+        tag = isHtf ? " [HTF]" : ""
+        txt = (broken ? "BROKEN " : "") + str.tostring(math.round(effStrength)) + "%  (" + str.tostring(touches) + "x)" + tag
+        label.set_text(l, txt)
+        label.set_color(l, col)
+        label.set_textcolor(l, color.white)
+        label.set_x(l, bar_index)
+        label.set_y(l, p)
+    else
+        label.set_text(l, "")
+        label.set_color(l, color.new(color.white, 100))
+        label.set_textcolor(l, color.new(color.white, 100))
+
+addOrMergeZone(price, isRes, baseStrength, fromHtf, width) =>
+    merged = false
+    if array.size(zPrice) > 0
+        for i = 0 to array.size(zPrice) - 1
+            if not merged and array.get(zIsRes, i) == isRes and not array.get(zBroken, i)
+                existP = array.get(zPrice, i)
+                existW = array.get(zWidth, i)
+                if math.abs(price - existP) <= existW
+                    oldT = array.get(zTouches, i)
+                    newT = oldT + 1
+                    newP = (existP * oldT + price) / newT
+                    array.set(zPrice, i, newP)
+                    array.set(zTouches, i, newT)
+                    bump = fromHtf ? htfBonus : touchWeight
+                    array.set(zStrength, i, math.min(array.get(zStrength, i) + bump, 100.0))
+                    array.set(zLastTouch, i, bar_index)
+                    if fromHtf
+                        array.set(zIsHTF, i, true)
+                    updateVisual(i, false)
+                    array.set(srFlags, 0, true)
+                    merged := true
+    if not merged
+        top = price + width
+        bot = price - width
+        col = zoneColor(baseStrength, isRes, false)
+        newBox = box.new(left=bar_index, top=top, right=bar_index, bottom=bot, border_color=fromHtf ? htfBorderColor : col, bgcolor=col, extend=extend.right, border_width=fromHtf ? 2 : 1)
+        newLabel = label.new(x=bar_index, y=price, text="", style=isRes ? label.style_label_down : label.style_label_up, color=col, textcolor=color.white, size=size.small)
+        array.push(zPrice, price)
+        array.push(zStrength, math.min(baseStrength, 100.0))
+        array.push(zWidth, width)
+        array.push(zTouches, 1)
+        array.push(zIsRes, isRes)
+        array.push(zLastTouch, bar_index)
+        array.push(zBroken, false)
+        array.push(zIsHTF, fromHtf)
+        array.push(zBelowCount, 0)
+        array.push(zAboveCount, 0)
+        array.push(zBox, newBox)
+        array.push(zLabel, newLabel)
+        updateVisual(array.size(zPrice) - 1, false)
+
+maintainZones() =>
+    if array.size(zPrice) > 0
+        for i = array.size(zPrice) - 1 to 0
+            p      = array.get(zPrice, i)
+            isRes  = array.get(zIsRes, i)
+            broken = array.get(zBroken, i)
+            w      = array.get(zWidth, i)
+            top    = p + w
+            bot    = p - w
+
+            array.set(zStrength, i, math.max(array.get(zStrength, i) - decayPerBar, 0.0))
+
+            if not broken and low <= top and high >= bot
+                closedInside = close <= top and close >= bot
+                if not closedInside
+                    array.set(zTouches, i, array.get(zTouches, i) + 1)
+                    array.set(zStrength, i, math.min(array.get(zStrength, i) + touchWeight * 0.5, 100.0))
+                    array.set(zLastTouch, i, bar_index)
+                    array.set(srFlags, 0, true)
+                    if close[1] < p
+                        array.set(zBelowCount, i, array.get(zBelowCount, i) + 1)
+                    else
+                        array.set(zAboveCount, i, array.get(zAboveCount, i) + 1)
+
+            if not broken
+                if isRes and close > top and close[1] <= top
+                    array.set(zBroken, i, true)
+                    array.set(zStrength, i, math.max(array.get(zStrength, i) - 30, 0.0))
+                    array.set(srFlags, 1, true)
+                    bBrk = array.get(zBox, i)
+                    box.set_extend(bBrk, extend.none)
+                    box.set_right(bBrk, bar_index)
+                if not isRes and close < bot and close[1] >= bot
+                    array.set(zBroken, i, true)
+                    array.set(zStrength, i, math.max(array.get(zStrength, i) - 30, 0.0))
+                    array.set(srFlags, 1, true)
+                    bBrk = array.get(zBox, i)
+                    box.set_extend(bBrk, extend.none)
+                    box.set_right(bBrk, bar_index)
+
+            if array.get(zStrength, i) <= 0.5 and (bar_index - array.get(zLastTouch, i)) > 300
+                box.delete(array.get(zBox, i))
+                label.delete(array.get(zLabel, i))
+                array.remove(zPrice, i)
+                array.remove(zStrength, i)
+                array.remove(zWidth, i)
+                array.remove(zTouches, i)
+                array.remove(zIsRes, i)
+                array.remove(zLastTouch, i)
+                array.remove(zBroken, i)
+                array.remove(zIsHTF, i)
+                array.remove(zBelowCount, i)
+                array.remove(zAboveCount, i)
+                array.remove(zBox, i)
+                array.remove(zLabel, i)
+
+    if array.size(zPrice) > maxZones
+        weakestIdx = 0
+        weakestVal = 1000.0
+        for i = 0 to array.size(zPrice) - 1
+            s = array.get(zStrength, i)
+            if s < weakestVal
+                weakestVal := s
+                weakestIdx := i
+        box.delete(array.get(zBox, weakestIdx))
+        label.delete(array.get(zLabel, weakestIdx))
+        array.remove(zPrice, weakestIdx)
+        array.remove(zStrength, weakestIdx)
+        array.remove(zWidth, weakestIdx)
+        array.remove(zTouches, weakestIdx)
+        array.remove(zIsRes, weakestIdx)
+        array.remove(zLastTouch, weakestIdx)
+        array.remove(zBroken, weakestIdx)
+        array.remove(zIsHTF, weakestIdx)
+        array.remove(zBelowCount, weakestIdx)
+        array.remove(zAboveCount, weakestIdx)
+        array.remove(zBox, weakestIdx)
+        array.remove(zLabel, weakestIdx)
+
+    m = array.size(zPrice)
+    if m > 0
+        selected = array.new_bool(m, false)
+        for k = 1 to maxLabels
+            bestIdx = -1
+            bestVal = -1.0
+            for i = 0 to m - 1
+                if not array.get(selected, i) and not array.get(zBroken, i)
+                    pi = array.get(zPrice, i)
+                    eligible = math.abs(close - pi) / close <= labelRangePct / 100
+                    if eligible
+                        si = array.get(zStrength, i)
+                        if si > bestVal
+                            bestVal := si
+                            bestIdx := i
+            if bestIdx >= 0
+                array.set(selected, bestIdx, true)
+
+        for i = 0 to m - 1
+            updateVisual(i, array.get(selected, i))
+
+// ---------------- Helpers: trend zones ----------------
+
+// Pushes a newly confirmed pivot into a rolling buffer, dropping the oldest
+// entry once the cap is reached.
+pushRecentPivot(barArr, priceArr, b, p) =>
+    array.push(barArr, b)
+    array.push(priceArr, p)
+    if array.size(barArr) > recentPivotCap
+        array.remove(barArr, 0)
+        array.remove(priceArr, 0)
+
+// Projected price of trend zone i at bar x, using its current (possibly
+// refit) slope/anchor.
+trendProjected(i, x) =>
+    array.get(tAnchorPrice, i) + array.get(tSlope, i) * (x - array.get(tAnchorBar, i))
+
+trendZoneColor(strength, isRes, broken) =>
+    baseCol = broken ? brokenColor : (isRes ? trendResColor : trendSupColor)
+    t = broken ? 85 : int(math.round(88 - (strength / 100) * 68))
+    color.new(baseCol, t)
+
+// Redraws an active (unbroken) trend zone's lines every bar. The label only
+// gets real text when showLabel is true (decided once per bar in
+// maintainTrendZones, same top-strongest-near-price approach as the
+// horizontal zones); otherwise it's made fully transparent instead of piling
+// up with other labels.
+updateTrendVisual(i, showLabel) =>
+    isRes    = array.get(tIsRes, i)
+    strength = array.get(tStrength, i)
+    w        = array.get(tWidth, i)
+    touches  = array.get(tTouches, i)
+    startBar = array.get(tStartBar, i)
+    startY   = trendProjected(i, startBar)
+    curY     = trendProjected(i, bar_index)
+    col      = trendZoneColor(strength, isRes, false)
+    topL     = array.get(tTopLine, i)
+    botL     = array.get(tBotLine, i)
+    line.set_xy1(topL, startBar, startY + w)
+    line.set_xy2(topL, bar_index, curY + w)
+    line.set_color(topL, col)
+    line.set_xy1(botL, startBar, startY - w)
+    line.set_xy2(botL, bar_index, curY - w)
+    line.set_color(botL, col)
+    l = array.get(tLabel, i)
+    if showLabels and showLabel
+        txt = str.tostring(math.round(strength)) + "%  (" + str.tostring(touches) + "x) [TL]"
+        label.set_text(l, txt)
+        label.set_color(l, col)
+        label.set_textcolor(l, color.white)
+        label.set_x(l, bar_index)
+        label.set_y(l, curY)
+    else
+        label.set_text(l, "")
+        label.set_color(l, color.new(color.white, 100))
+        label.set_textcolor(l, color.new(color.white, 100))
+
+// Online weighted update: a new touch nudges the slope and advances the
+// anchor forward, the same weighted-average spirit as the horizontal zones'
+// price merge, rather than a full re-search every time.
+refitTrend(i, touchBar, touchPrice) =>
+    oldAnchorBar   = array.get(tAnchorBar, i)
+    oldAnchorPrice = array.get(tAnchorPrice, i)
+    oldSlope       = array.get(tSlope, i)
+    oldTouches     = array.get(tTouches, i)
+    newTouches     = oldTouches + 1
+    alpha          = 1.0 / newTouches
+    projectedAtTouch = oldAnchorPrice + oldSlope * (touchBar - oldAnchorBar)
+    candidateSlope = touchBar != oldAnchorBar ? (touchPrice - oldAnchorPrice) / (touchBar - oldAnchorBar) : oldSlope
+    newSlope       = oldSlope * (1 - alpha) + candidateSlope * alpha
+    newAnchorPrice = projectedAtTouch * (1 - alpha) + touchPrice * alpha
+    array.set(tSlope, i, newSlope)
+    array.set(tAnchorBar, i, touchBar)
+    array.set(tAnchorPrice, i, newAnchorPrice)
+    array.set(tTouches, i, newTouches)
+    array.set(tLastTouch, i, bar_index)
+    array.set(tStrength, i, math.min(array.get(tStrength, i) + touchWeight * 0.5, 100.0))
+
+createTrendZone(isRes, startBar, startPrice, anchorBar, anchorPrice, slope, w, strength0, touchesInit) =>
+    col = trendZoneColor(strength0, isRes, false)
+    topL = line.new(x1=startBar, y1=startPrice + w, x2=anchorBar, y2=anchorPrice + w, color=col, width=1)
+    botL = line.new(x1=startBar, y1=startPrice - w, x2=anchorBar, y2=anchorPrice - w, color=col, width=1)
+    fillCol = color.new(isRes ? trendResColor : trendSupColor, 88)
+    fl = linefill.new(topL, botL, fillCol)
+    lbl = label.new(x=anchorBar, y=anchorPrice, text="", style=isRes ? label.style_label_down : label.style_label_up, color=col, textcolor=color.white, size=size.small)
+    array.push(tStartBar, startBar)
+    array.push(tAnchorBar, anchorBar)
+    array.push(tAnchorPrice, anchorPrice)
+    array.push(tSlope, slope)
+    array.push(tWidth, w)
+    array.push(tStrength, strength0)
+    array.push(tTouches, touchesInit)
+    array.push(tIsRes, isRes)
+    array.push(tLastTouch, bar_index)
+    array.push(tCreatedBar, bar_index)
+    array.push(tBroken, false)
+    array.push(tTopLine, topL)
+    array.push(tBotLine, botL)
+    array.push(tFill, fl)
+    array.push(tLabel, lbl)
+    updateTrendVisual(array.size(tAnchorBar) - 1, false)
+
+// If a fresh candidate is basically the same line as one we already track
+// (similar price now and similar slope), treat it as reinforcement instead
+// of creating a duplicate.
+tryMergeTrend(isRes, newBar, newPrice, newSlope, newWidth) =>
+    merged = false
+    if array.size(tAnchorBar) > 0
+        for i = 0 to array.size(tAnchorBar) - 1
+            if not merged and array.get(tIsRes, i) == isRes and not array.get(tBroken, i)
+                existProjected = trendProjected(i, newBar)
+                priceClose = math.abs(newPrice - existProjected) <= array.get(tWidth, i)
+                existSlope = array.get(tSlope, i)
+                slopeClose = math.abs(newSlope - existSlope) <= (math.abs(existSlope) * 0.5 + 0.0001)
+                if priceClose and slopeClose
+                    refitTrend(i, newBar, newPrice)
+                    merged := true
+    merged
+
+// Searches the pivot buffer for the longest line, anchored at the newest
+// pivot, that acts as a genuine floor (support) or ceiling (resistance) -
+// almost every buffer point stays on the correct side of it - rather than a
+// regression line fit through the middle of the points. Tries partners from
+// the oldest pivot forward, so the first one that passes tolerance is the
+// longest valid line. Packs results into a small array since Pine functions
+// return a single value: [found(0/1), slope, intercept, earliestBar,
+// pivotsChecked, violationPct].
+envelopeSearch(barArr, priceArr, isRes, atrAtPoint) =>
+    n = array.size(barArr)
+    result = array.new_float(6, 0.0)
+    if n >= minPivotCount and atrAtPoint > 0
+        newestBar = array.get(barArr, n - 1)
+        newestPrice = array.get(priceArr, n - 1)
+        w = trendAtrMult * atrAtPoint
+        found = false
+        for j = 0 to n - 2
+            if not found
+                partnerBar = array.get(barArr, j)
+                partnerPrice = array.get(priceArr, j)
+                if newestBar != partnerBar
+                    slope = (newestPrice - partnerPrice) / (newestBar - partnerBar)
+                    intercept = partnerPrice - slope * partnerBar
+                    violCount = 0.0
+                    for k = j to n - 1
+                        chkBar = array.get(barArr, k)
+                        chkPrice = array.get(priceArr, k)
+                        projected = intercept + slope * chkBar
+                        if isRes and chkPrice > projected + w
+                            violCount += 1
+                        if (not isRes) and chkPrice < projected - w
+                            violCount += 1
+                    totalChecked = n - j
+                    violPct = (violCount / totalChecked) * 100.0
+                    if violPct <= maxViolationPct
+                        array.set(result, 0, 1.0)
+                        array.set(result, 1, slope)
+                        array.set(result, 2, intercept)
+                        array.set(result, 3, float(partnerBar))
+                        array.set(result, 4, float(totalChecked))
+                        array.set(result, 5, violPct)
+                        found := true
+    result
+
+// Runs the envelope search for one side, and creates or reinforces a trend
+// zone if a valid candidate is found.
+tryCreateTrendline(barArr, priceArr, isRes) =>
+    n = array.size(barArr)
+    if n >= minPivotCount and atrVal > 0
+        res = envelopeSearch(barArr, priceArr, isRes, atrVal)
+        if array.get(res, 0) == 1.0
+            slope       = array.get(res, 1)
+            intercept   = array.get(res, 2)
+            earliestBar = int(array.get(res, 3))
+            nChecked    = int(array.get(res, 4))
+            violPct     = array.get(res, 5)
+            latestBar   = array.get(barArr, n - 1)
+            latestPrice = array.get(priceArr, n - 1)
+            slopePerBarAtr = math.abs(slope) / atrVal
+            slopeOk = slopePerBarAtr >= minSlopeAtr and slopePerBarAtr <= maxSlopeAtr
+            if slopeOk
+                w = computeTrendWidth(latestPrice, atrVal)
+                mergedIntoExisting = tryMergeTrend(isRes, latestBar, latestPrice, slope, w)
+                if not mergedIntoExisting
+                    strengthFromViol = maxViolationPct > 0 ? (1.0 - violPct / maxViolationPct) : 1.0
+                    strengthFromTouches = math.min(float(nChecked) / 10.0, 1.0)
+                    strength0 = 60.0 * (0.5 * strengthFromViol + 0.5 * strengthFromTouches)
+                    createTrendZone(isRes, earliestBar, intercept + slope * earliestBar, latestBar, latestPrice, slope, w, strength0, nChecked)
+
+evictWeakestTrendSide(isRes) =>
+    n = array.size(tAnchorBar)
+    if n > 0
+        cnt = 0
+        for i = 0 to n - 1
+            if array.get(tIsRes, i) == isRes
+                cnt += 1
+        if cnt > maxTrendPerSide
+            weakestIdx = -1
+            weakestVal = 1000.0
+            for i = 0 to n - 1
+                if array.get(tIsRes, i) == isRes and (bar_index - array.get(tCreatedBar, i)) >= evictionGraceBars
+                    s = array.get(tStrength, i)
+                    if s < weakestVal
+                        weakestVal := s
+                        weakestIdx := i
+            if weakestIdx >= 0
+                line.delete(array.get(tTopLine, weakestIdx))
+                line.delete(array.get(tBotLine, weakestIdx))
+                linefill.delete(array.get(tFill, weakestIdx))
+                label.delete(array.get(tLabel, weakestIdx))
+                array.remove(tStartBar, weakestIdx)
+                array.remove(tAnchorBar, weakestIdx)
+                array.remove(tAnchorPrice, weakestIdx)
+                array.remove(tSlope, weakestIdx)
+                array.remove(tWidth, weakestIdx)
+                array.remove(tStrength, weakestIdx)
+                array.remove(tTouches, weakestIdx)
+                array.remove(tIsRes, weakestIdx)
+                array.remove(tLastTouch, weakestIdx)
+                array.remove(tCreatedBar, weakestIdx)
+                array.remove(tBroken, weakestIdx)
+                array.remove(tTopLine, weakestIdx)
+                array.remove(tBotLine, weakestIdx)
+                array.remove(tFill, weakestIdx)
+                array.remove(tLabel, weakestIdx)
+
+maintainTrendZones() =>
+    if array.size(tAnchorBar) > 0
+        for i = array.size(tAnchorBar) - 1 to 0
+            broken = array.get(tBroken, i)
+            isRes  = array.get(tIsRes, i)
+            w      = array.get(tWidth, i)
+
+            if not broken
+                array.set(tStrength, i, math.max(array.get(tStrength, i) - decayPerBar, 0.0))
+                proj = trendProjected(i, bar_index)
+                top  = proj + w
+                bot  = proj - w
+
+                if low <= top and high >= bot
+                    closedInside = close <= top and close >= bot
+                    if not closedInside
+                        touchPrice = isRes ? math.min(high, top) : math.max(low, bot)
+                        refitTrend(i, bar_index, touchPrice)
+                        array.set(srFlags, 0, true)
+
+                if isRes and close > top and close[1] <= top
+                    array.set(tBroken, i, true)
+                    array.set(tStrength, i, math.max(array.get(tStrength, i) - 30, 0.0))
+                    array.set(srFlags, 1, true)
+                if not isRes and close < bot and close[1] >= bot
+                    array.set(tBroken, i, true)
+                    array.set(tStrength, i, math.max(array.get(tStrength, i) - 30, 0.0))
+                    array.set(srFlags, 1, true)
+
+                if array.get(tBroken, i)
+                    // just broke this bar - freeze the line color, hide the
+                    // label entirely (the frozen grey line already says
+                    // "broken" - it doesn't need to keep competing for a
+                    // label slot against active zones)
+                    finalCol = trendZoneColor(array.get(tStrength, i), isRes, true)
+                    line.set_color(array.get(tTopLine, i), finalCol)
+                    line.set_color(array.get(tBotLine, i), finalCol)
+                    lbl = array.get(tLabel, i)
+                    label.set_text(lbl, "")
+                    label.set_color(lbl, color.new(color.white, 100))
+                    label.set_textcolor(lbl, color.new(color.white, 100))
+
+            if array.get(tStrength, i) <= 0.5 and (bar_index - array.get(tLastTouch, i)) > 300
+                line.delete(array.get(tTopLine, i))
+                line.delete(array.get(tBotLine, i))
+                linefill.delete(array.get(tFill, i))
+                label.delete(array.get(tLabel, i))
+                array.remove(tStartBar, i)
+                array.remove(tAnchorBar, i)
+                array.remove(tAnchorPrice, i)
+                array.remove(tSlope, i)
+                array.remove(tWidth, i)
+                array.remove(tStrength, i)
+                array.remove(tTouches, i)
+                array.remove(tIsRes, i)
+                array.remove(tLastTouch, i)
+                array.remove(tCreatedBar, i)
+                array.remove(tBroken, i)
+                array.remove(tTopLine, i)
+                array.remove(tBotLine, i)
+                array.remove(tFill, i)
+                array.remove(tLabel, i)
+
+    evictWeakestTrendSide(true)
+    evictWeakestTrendSide(false)
+
+    // Label declutter: only the strongest unbroken trend zones near current
+    // price get text, same top-N-near-price approach as the horizontal
+    // zones. Broken zones are excluded entirely - they never compete for a
+    // label slot, since their frozen strength could otherwise crowd out
+    // genuinely active lines.
+    m = array.size(tAnchorBar)
+    if m > 0
+        selected = array.new_bool(m, false)
+        for k = 1 to maxTrendLabels
+            bestIdx = -1
+            bestVal = -1.0
+            for i = 0 to m - 1
+                if not array.get(selected, i) and not array.get(tBroken, i)
+                    projI = trendProjected(i, bar_index)
+                    eligible = math.abs(close - projI) / close <= trendLabelRangePct / 100
+                    if eligible
+                        si = array.get(tStrength, i)
+                        if si > bestVal
+                            bestVal := si
+                            bestIdx := i
+            if bestIdx >= 0
+                array.set(selected, bestIdx, true)
+
+        for i = 0 to m - 1
+            if not array.get(tBroken, i)
+                updateTrendVisual(i, array.get(selected, i))
+
+// ---------------- Pivot detection (current timeframe) ----------------
+ph = ta.pivothigh(pivotLen, pivotLen)
+pl = ta.pivotlow(pivotLen, pivotLen)
+avgVol = ta.sma(volume, volLookback)
+
+if not na(ph)
+    volRatio = avgVol[pivotLen] > 0 ? volume[pivotLen] / avgVol[pivotLen] : 1.0
+    volScore = math.min(volRatio, 3.0) / 3.0 * volWeight
+    rScore   = roundScore(ph) * roundWeight
+    base     = touchWeight + volScore + rScore
+    w        = computeWidth(ph, atrVal[pivotLen])
+    addOrMergeZone(ph, true, base, false, w)
+    if enableTrend
+        pushRecentPivot(recentHighBar, recentHighPrice, bar_index - pivotLen, ph)
+        tryCreateTrendline(recentHighBar, recentHighPrice, true)
+
+if not na(pl)
+    volRatio = avgVol[pivotLen] > 0 ? volume[pivotLen] / avgVol[pivotLen] : 1.0
+    volScore = math.min(volRatio, 3.0) / 3.0 * volWeight
+    rScore   = roundScore(pl) * roundWeight
+    base     = touchWeight + volScore + rScore
+    w        = computeWidth(pl, atrVal[pivotLen])
+    addOrMergeZone(pl, false, base, false, w)
+    if enableTrend
+        pushRecentPivot(recentLowBar, recentLowPrice, bar_index - pivotLen, pl)
+        tryCreateTrendline(recentLowBar, recentLowPrice, false)
+
+// ---------------- Higher-timeframe confluence ----------------
+htfPH  = useHTF ? request.security(syminfo.tickerid, htf, ta.pivothigh(htfLen, htfLen), lookahead=barmerge.lookahead_off) : na
+htfPL  = useHTF ? request.security(syminfo.tickerid, htf, ta.pivotlow(htfLen, htfLen), lookahead=barmerge.lookahead_off) : na
+htfAtr = useHTF ? request.security(syminfo.tickerid, htf, ta.atr(atrLen), lookahead=barmerge.lookahead_off) : na
+
+if useHTF and not na(htfPH) and htfPH != htfPH[1]
+    wHtf = computeWidth(htfPH, htfAtr)
+    addOrMergeZone(htfPH, true, touchWeight + htfBonus, true, wHtf)
+if useHTF and not na(htfPL) and htfPL != htfPL[1]
+    wHtf = computeWidth(htfPL, htfAtr)
+    addOrMergeZone(htfPL, false, touchWeight + htfBonus, true, wHtf)
+
+// ---------------- Per-bar maintenance ----------------
+maintainZones()
+if enableTrend
+    maintainTrendZones()
+
+// ---------------- Alerts ----------------
+alertcondition(array.get(srFlags, 0), title="Price Testing S/R Zone", message="Price is testing a support/resistance zone on {{ticker}} ({{interval}}). Check the confidence score before acting - this is not a guaranteed level.")
+alertcondition(array.get(srFlags, 1), title="S/R Zone Broken", message="A support/resistance zone broke on {{ticker}} ({{interval}}). A break does not guarantee continuation.")
+
+// ---------------- Status table ----------------
+var table info = table.new(position.top_right, 1, 1, bgcolor=color.new(color.black, 70), border_width=1)
+if barstate.islast
+    table.cell(info, 0, 0, "Zones: " + str.tostring(array.size(zPrice)) + " | Trend: " + str.tostring(array.size(tAnchorBar)) + " | scores = confidence, not certainty", text_color=color.white, text_size=size.small)

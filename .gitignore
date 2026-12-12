@@ -1,0 +1,16 @@
+# Local configuration, credentials, data, and generated outputs
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+data/
+datasets/
+exports/
+results/
+artifacts/
+target/
+*.log
+.DS_Store
+Thumbs.db

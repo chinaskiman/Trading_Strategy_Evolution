@@ -10,3 +10,21 @@ Chronological work history. Dates use the Project Director's Asia/Tehran timezon
 - **Result:** Initial project notes are ready. The remaining foundation work is in progress.
 - **Next:** Initialize Git, make the minimal initial commit, then add foundation documents and the byte-preserved Pine baseline on `bootstrap/project-foundation`.
 
+## 2026-12-12 — PHASE0-0002 documentation and baseline prepared
+
+- **Files changed:** Added `.gitattributes`, `.gitignore`, `README.md`, `PROJECT_STATE.md`, `docs/CONSTITUTION.md`, `docs/RESEARCH_PROTOCOL.md`, `docs/ARCHITECTURE.md`, `docs/DATA_CONTRACT.md`, `docs/COLLABORATION_PROTOCOL.md`, `docs/ROADMAP.md`, `docs/decisions/README.md`, `docs/tasks/TASK_TEMPLATE.md`, `docs/tasks/REPORT_TEMPLATE.md`, and `baselines/sr_confluence_engine.pine`; updated `PROJECT_LOG.md`.
+- **What and why:** Established the approved documentation-first foundation, separate decision types, point-in-time and experiment reproducibility rules, collaboration handoff, and an unchanged indicator baseline. No scientific outcomes or strategy thresholds were invented.
+- **Repository actions:** Initialized Git locally; created the initial guidance/log commit on `main` through the authenticated GitHub connection after Git CLI push failed; fetched `main`, created `bootstrap/project-foundation`, and opened task issue https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/1. Remote `main` head before feature work: `1e864fcc8d6a81a88853f5d80c419fcdac6e8243`.
+- **Checks:** Pine SHA-256 before and after the move: `dece82a529acf667402d8935abfb80f2ad51364df64a8ff845892f7a70eb4069`. The staged Git blob matched the raw file blob (`46d0ff4db09745424f57906b45ee79b97cb71740`), confirming byte preservation. Required files were present; Git diff whitespace check was rerun after fixing flagged Markdown line endings. No application tests apply because no application code was written.
+- **Known issue:** Installed Git Credential Manager fails while loading `System.Memory`; Git CLI push is unavailable. The authenticated GitHub connection is available for remote writes.
+- **Next:** Verify the foundation, commit and publish the feature branch, then open a draft PR for independent review. Do not merge before review.
+
+## 2026-12-12 — REVIEW-0002 corrections prepared for independent re-review
+
+- **Files changed:** `AGENTS.md`, `PROJECT_STATE.md`, `PROJECT_LOG.md`.
+- **What and why:** Addressed all four required review corrections: current PR and review status; authorized creation of missing governance files and explicit reading of the collaboration protocol; a safe Git Credential Manager repair/workaround plan; and attribution of local checks versus ChatGPT's remote inspection. No application or scientific rules changed.
+- **Review reference:** https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/2#issuecomment-7652524541 reviewed commit `36683be6a6844611dd2d92af5ca325a6c8d62e22`. Draft PR #2 remains open and unmerged.
+- **Commands and checks:** Before editing, Codex read the project notes and collaboration protocol, fetched `main` and `bootstrap/project-foundation`, confirmed local `HEAD` matched remote head, confirmed a clean working tree, and remeasured the Pine SHA-256. After editing, Codex checked the documentation diff and repeated the baseline and Git whitespace checks; actual results are recorded in the revised implementation report. ChatGPT's REVIEW-0002 inspected repository content and Git blob remotely but did not recompute the raw-file SHA-256, run a Rust build, or run CI.
+- **Known issue:** Git CLI push remains blocked by Git Credential Manager's missing `System.Memory` assembly. Remote updates use the authenticated GitHub connection, followed by local fetch and tree verification. Tokens are not stored in files or passed as command arguments.
+- **Next:** Submit the focused commit to `bootstrap/project-foundation`, update PR #2, and await independent re-review without merging.
+
