@@ -4,7 +4,7 @@
 
 **Active task:** DATA-0001 Stage A — offline structural validator implementation
 
-**Status:** PR #7 was independently approved and Director-authorized for merge, then merged into `main` as `960de51930f4d8b68d8103e3f41e5a66416eb35e`. Draft PR #8 proposes an offline validator; REVIEW-DATA-0001-H requested focused hardening, now prepared for re-review. No validator run against market data is authorized. SCI-0001 records the Director-approved 6–4–2 allocation; `docs/PARTITIONING_SPEC.md` remains a proposal where decisions are unresolved. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
+**Status:** PR #7 was independently approved and Director-authorized for merge, then merged into `main` as `960de51930f4d8b68d8103e3f41e5a66416eb35e`. Draft PR #8 proposes an offline validator. REVIEW-DATA-0001-I requested a historical manifest compatibility check; metadata-only inspection found the expected `acquired` and chunk schema, and synthetic coverage is prepared for re-review. No validator run against market data is authorized. SCI-0001 records the Director-approved 6–4–2 allocation; `docs/PARTITIONING_SPEC.md` remains a proposal where decisions are unresolved. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
 
 **Current phase:** DATA-0001 Stage A validator implementation for review. No Rust application or experiments exist.
 
@@ -30,6 +30,7 @@
 - Those two sealed runs predate the structural checks added after REVIEW-DATA-0001-D. Their unchanged manifests report API status and hashes only; they are not retroactively structurally validated or research-ready. New acquisition runs will report validation failures and explicit unverified provenance flags.
 - The Project Director reports the currently connected MT5 provider as MetaQuotes Ltd and the displayed server as MetaQuotes Ltd-Demo. This identifies the reported current UI connection only; historical feed provenance remains unverified. Official MT5 Python documentation and recent MQL5 forum observations disagree about timestamp interpretation. Native integer timestamps remain unmodified; their `time_utc` rendering is not accepted as verified UTC.
 - The Project Director [confirms](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7653602320) that the original `XAUUSD_M15_history.csv` was exported via Python from MetaQuotes Ltd-Demo, the same reported server as the newer native acquisition. This is Director-reported export provenance, not independent verification of the historical server/feed chain, original exporter/version, or bar-by-bar parity.
+- A metadata-only read of the immutable latest acquisition manifest found SHA-256 `a72e5388c17439b7bd828b6268ccb47ff677b29eba862003ba503738f1731ddb`. It has run-level request bounds, three `acquired` timeframe records with 31 chunks each, declared row/file hashes and sizes, and per-chunk row counts and first/last timestamp fields. Its declared chunk accounting is internally consistent. This inspection did not read native CSV rows or certify the prior acquisition's structural validity or chunk provenance.
 
 ## Verification provenance
 

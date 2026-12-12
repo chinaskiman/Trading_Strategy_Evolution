@@ -40,6 +40,7 @@ MAX_EXAMPLES = 20
 GRANT_SCOPE = "whole_history_integrity_including_protected"
 OPERATIONS = {"hash", "structural_validate"}
 TARGET_RUN_ID = "20261212T142354Z_209daa28"
+HISTORICAL_MANIFEST_SHA256 = "a72e5388c17439b7bd828b6268ccb47ff677b29eba862003ba503738f1731ddb"
 APPROVALS = ROOT / "data" / "private" / "mt5_validation" / "authorizations"
 REPORTS = ROOT / "data" / "private" / "mt5_validation" / "reports"
 MANIFEST = ROOT / "data" / "private" / "mt5_acquisition" / TARGET_RUN_ID / "manifest.json"
@@ -189,10 +190,9 @@ def checked_chunks(frame: dict, envelope: tuple[int, int]) -> list[tuple[int, in
         if count == 0:
             if first is not None or last is not None:
                 raise ValueError("empty chunk has timestamps")
-        elif first is not None or last is not None:
-            if (type(first) is not int or type(last) is not int or
-                    not start <= first <= last < end):
-                raise ValueError("invalid chunk observed bounds")
+        elif (type(first) is not int or type(last) is not int or
+              not start <= first <= last < end):
+            raise ValueError("missing or invalid chunk observed bounds")
         result.append((start, end, count))
         previous_end = end
     if previous_end != envelope[1] or sum(x[2] for x in result) != frame.get("row_count"):
@@ -204,6 +204,7 @@ def checked_manifest(manifest: object, grant: dict) -> dict:
     """Validate the old acquisition manifest shape before opening CSV files."""
     if not isinstance(manifest, dict) or manifest.get("run_id") != TARGET_RUN_ID or \
             manifest.get("symbol_requested") != "XAUUSD" or \
+            manifest.get("errors") != [] or \
             manifest.get("run_id") != grant["source_run_id"] or \
             not isinstance(manifest.get("timeframes"), dict) or \
             set(manifest["timeframes"]) != set(FRAMES):
@@ -364,7 +365,7 @@ def parse_grant(grant_path: Path, review_path: Path, actor: str,
             grant["code_sha256"] != code_hash or
             grant["config_sha256"] != hashlib.sha256(canonical(CONFIG)).hexdigest() or
             type(grant["manifest_sha256"]) is not str or
-            re.fullmatch(r"[0-9a-f]{64}", grant["manifest_sha256"]) is None or
+            grant["manifest_sha256"] != HISTORICAL_MANIFEST_SHA256 or
             grant["source_run_id"] != TARGET_RUN_ID or
             type(grant["input_sha256"]) is not dict or
             grant["input_sha256"] != TARGET_INPUT_HASHES):

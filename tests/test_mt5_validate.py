@@ -6,7 +6,7 @@ import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
@@ -71,16 +71,37 @@ class ValidatorTests(unittest.TestCase):
                 "max_chunk_rows": len(self.rows[label]),
                 "first_epoch_s": int(START.timestamp()) + 900,
                 "last_epoch_s": int(START.timestamp()) + 1800,
+                "first_utc": validator.rendered_utc(int(START.timestamp()) + 900),
+                "last_utc": validator.rendered_utc(int(START.timestamp()) + 1800),
                 "chunks": [{"start_utc": START.isoformat(),
                             "end_exclusive_utc": END.isoformat(),
-                            "rows": len(self.rows[label])}],
+                            "rows": len(self.rows[label]),
+                            "first_epoch_s": int(START.timestamp()) + 900,
+                            "last_epoch_s": int(START.timestamp()) + 1800}],
             }
         manifest_path = self.base / "manifest.json"
-        manifest_path.write_text(json.dumps({"run_id": validator.TARGET_RUN_ID,
-                                             "symbol_requested": "XAUUSD",
-                                             "requested_start_utc": START.isoformat(),
-                                             "requested_end_exclusive_utc": END.isoformat(),
-                                             "timeframes": frames}),
+        historical_shape = {
+            "run_id": validator.TARGET_RUN_ID, "purpose": "synthetic_only",
+            "started_at_utc": START.isoformat(), "symbol_requested": "XAUUSD",
+            "existing_file_name": "synthetic_reference.csv", "errors": [],
+            "unavailable_or_unverified": ["synthetic provenance"],
+            "timeframes": frames, "running_terminal_process_count": 0,
+            "existing_m15_sha256_before": "0" * 64,
+            "existing_m15_bytes": 1,
+            "existing_naive_first": "2024-02-05T00:00:00",
+            "existing_naive_last": "2024-02-05T00:30:00",
+            "query_envelope_note": "synthetic-only fixture",
+            "requested_start_utc": START.isoformat(),
+            "requested_end_exclusive_utc": END.isoformat(),
+            "python_version": "synthetic", "package_version": "synthetic",
+            "module_version": "synthetic", "terminal": {"build": 1},
+            "terminal_version_tuple": [1, 0, "synthetic"],
+            "symbol_snapshot": {"name": "XAUUSD"},
+            "symbol_snapshot_note": "synthetic-only fixture",
+            "existing_m15_sha256_after": "0" * 64,
+            "finished_at_utc": END.isoformat(),
+        }
+        manifest_path.write_text(json.dumps(historical_shape),
                                  encoding="utf-8")
         return manifest_path, {"source_run_id": validator.TARGET_RUN_ID,
                                "manifest_sha256": validator.digest_file(manifest_path)[0],
@@ -196,7 +217,7 @@ class ValidatorTests(unittest.TestCase):
             "recipients": ["steward"], "not_before_utc": start,
             "expires_utc": end,
             "source_run_id": validator.TARGET_RUN_ID,
-            "manifest_sha256": "a" * 64,
+            "manifest_sha256": validator.HISTORICAL_MANIFEST_SHA256,
             "input_sha256": validator.TARGET_INPUT_HASHES,
             "manifest_path": str(validator.MANIFEST),
             "input_directory": str(self.input_dir),
@@ -316,7 +337,9 @@ class ValidatorTests(unittest.TestCase):
         frame["chunks"] = [{"start_utc": START.isoformat(),
                             "end_exclusive_utc": midpoint.isoformat(), "rows": 0},
                            {"start_utc": midpoint.isoformat(),
-                            "end_exclusive_utc": END.isoformat(), "rows": 2}]
+                            "end_exclusive_utc": END.isoformat(), "rows": 2,
+                            "first_epoch_s": int(midpoint.timestamp()),
+                            "last_epoch_s": int(midpoint.timestamp()) + 900}]
         result, _ = validator.scan_csv(self.input_dir / frame["file_name"],
                                        frame, self.report_dir)
         self.assertEqual(result["validation_counts"]["outside_request_chunk"], 2)
@@ -382,6 +405,40 @@ class ValidatorTests(unittest.TestCase):
         self.assertFalse((generated[0] / "completion_marker.json").exists())
         self.assertEqual(json.loads((generated[0] / "access_log.json").read_text())["status"],
                          "blocked_output_failure")
+
+    def test_historical_shape_synthetic_cli_success(self):
+        """Use the verified old manifest keys/status/chunk fields, synthetic bars only."""
+        manifest, fixture = self.make_fixture()
+        code = validator.digest_file(Path(validator.__file__))[0]
+        with mock.patch.object(validator, "HISTORICAL_MANIFEST_SHA256",
+                               fixture["manifest_sha256"]), \
+             mock.patch.object(validator, "TARGET_INPUT_HASHES",
+                               fixture["input_sha256"]):
+            grant_path, review_path, grant, review, _, _ = self.attestations()
+            grant["code_sha256"] = code
+            grant["manifest_sha256"] = fixture["manifest_sha256"]
+            grant["input_sha256"] = fixture["input_sha256"]
+            grant_path.write_text(json.dumps(grant), encoding="utf-8")
+            review["grant_sha256"] = validator.digest_file(grant_path)[0]
+            review_path.write_text(json.dumps(review), encoding="utf-8")
+            with redirect_stdout(io.StringIO()):
+                result = validator.main(["--grant", str(grant_path),
+                                         "--review-record", str(review_path),
+                                         "--actor", "steward", "--manifest", str(manifest),
+                                         "--input-dir", str(self.input_dir),
+                                         "--output-dir", str(self.report_dir)])
+        self.assertEqual(result, 0)
+        report_dirs = list(self.report_dir.iterdir())
+        self.assertEqual(len(report_dirs), 1)
+        report_dir = report_dirs[0]
+        marker = json.loads((report_dir / "completion_marker.json").read_text())
+        summary = json.loads((report_dir / "public_summary.json").read_text())
+        self.assertEqual(marker["status"], "structurally_valid_returned_rows")
+        self.assertEqual(summary["status"], marker["status"])
+        self.assertFalse(summary["research_ready"])
+        self.assertFalse(summary["timestamp_domain_verified"])
+        for name, expected in marker["artifacts"].items():
+            self.assertEqual(validator.digest_file(report_dir / name)[0], expected)
 
 
 if __name__ == "__main__":
