@@ -4,7 +4,7 @@
 
 **Active task:** DATA-0001 Stage A — sealed MT5 Python acquisition and provenance handoff
 
-**Status:** The Director-approved 6–4–2 allocation and partitioning proposal remain under review in draft PR #5. A read-only Python acquisition collected native M15, H1, and H4 bars into ignored local storage. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
+**Status:** PRs #4, #5, and #6 were approved and merged into `main` in that order. SCI-0001 records the Director-approved 6–4–2 allocation; `docs/PARTITIONING_SPEC.md` remains a proposal where decisions are unresolved. Read-only Python acquisition collected native M15, H1, and H4 bars into ignored local storage. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
 
 **Current phase:** DATA-0001 Stage A planning. No Rust application or experiments exist.
 
@@ -16,11 +16,7 @@
 
 **Acquisition tool:** `scripts/mt5_acquire.py`; latest sealed run ID `20261212T142354Z_209daa28`
 
-**Foundation pull request (merged):** https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/2
-
-**Reviewed head:** `b3d0ac00ec8dee7482c38c5f27accadb55284a46`
-
-**Merged `main` commit:** `fb6a071c931bd1c3acf8e23e021550a10ac06f79`
+**Merged handoff PRs:** [#4](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/4) `50aef89c4724158d37584c5fd3378df101cc20a4`; [#5](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/5) `e97abc0ca6a19b05bcc917a74edc7769f9b6c5b5`; [#6](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/6) `aa4c0893b9939d0f6299d1f3b3a86845c9f32709`.
 
 ## Verified observations
 
@@ -41,8 +37,8 @@
 - Initial instrument XAUUSD; 1H and 4H level detection; 15M entry observation; horizontal support and resistance; rejection as the first setup branch.
 - Offline data import precedes live API integration. No live trading execution.
 - PHASE0-0002 documentation and the byte-preserved baseline are merged on `main`. Further application or scientific work needs a separate approved task.
-- SCI-0001 approves only the 12-block allocation. Exact boundaries, access manifest, warm-up, purge/embargo, and retraining details remain subject to review. Final OOS access requires explicit Director authorization.
-- The Project Director authorized a Stage A Python history acquisition only; it does not authorize Stage B Rust implementation, research use of acquired bars, protected-sample analysis, or merging draft PRs.
+- SCI-0001 approves only the 12-block allocation. Exact boundaries, access manifest, warm-up, purge/embargo, and retraining details remain unresolved. Final OOS integrity checks, model evaluation, and result disclosure each require separate Director authorization.
+- The Project Director authorized Stage A Python history acquisition and the ordered merges of PRs #4, #5, and #6. Stage B Rust implementation, research use of acquired bars, and protected-sample analysis remain unauthorized.
 
 ## Blockers and unresolved decisions
 
@@ -52,4 +48,4 @@
 
 ## Next handoff
 
-Review the acquisition handoff and existing SCI-0001 partitioning proposal. Keep Stage B on hold, obtain the broker server ID and historical timezone/DST, session, timestamp, spread, completeness, and feed-provenance evidence from the Director or broker, and do not open protected blocks or merge any draft PR. Draft PRs #4 and #5 remain separate dependencies.
+Keep Stage B on hold. Obtain broker server identity and historical timezone/DST, session, timestamp, spread, completeness, and feed-provenance evidence from the Director or broker. Preserve protected blocks. The two earlier sealed acquisition runs predate structural validation and are not certified by the merged code.
