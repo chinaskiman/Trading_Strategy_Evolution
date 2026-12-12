@@ -29,6 +29,7 @@
 - The Project Director supplied `sr_confluence_engine.pine` locally. Codex measured 37,139 bytes and SHA-256 `dece82a529acf667402d8935abfb80f2ad51364df64a8ff845892f7a70eb4069` before and after preserving it at `baselines/sr_confluence_engine.pine`. Its behaviour and performance have not been independently validated.
 - Codex performed a preliminary structural scan of the supplied M15 CSV before block boundaries were assigned; the inspection and limitations are recorded on issue #3. The intact raw file now resides under ignored `data/raw/`; SHA-256 before and after the move was `342ddaff0ba976f46038c3ff7417f0419ecde4e101ff53e0f48205fcf08906e0`. No outcome analysis was performed.
 - The authorized local Python acquisition used MetaTrader5 package 5.0.5735 and terminal build 6286. Two read-only runs returned identical native M15/H1/H4 file hashes and counts (59,491 / 14,893 / 3,926) within the stated request window, with no reported API errors. Raw rows and broker/terminal metadata remain in ignored local directories; no account-info call or trade operation was made.
+- Those two sealed runs predate the structural checks added after REVIEW-DATA-0001-D. Their unchanged manifests report API status and hashes only; they are not retroactively structurally validated or research-ready. New acquisition runs will report validation failures and explicit unverified provenance flags.
 
 ## Verification provenance
 
