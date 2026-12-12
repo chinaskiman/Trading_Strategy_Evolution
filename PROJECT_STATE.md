@@ -2,13 +2,17 @@
 
 **Updated:** 2026-12-12 (Asia/Tehran)
 
-**Active task:** PHASE0-0002 post-merge handoff; no application implementation is active
+**Active task:** DATA-0001 Stage A — scientific allocation record and partitioning plan
 
-**Status:** Foundation PR #2 was approved in REVIEW-0003 and merged into `main` by Project Director instruction. The post-merge state and log update is proposed on `docs/phase0-post-merge-state` for review.
+**Status:** The Project Director approved chronological S01–S12 allocation (6 development, 4 walk-forward, 2 final OOS). DATA-0001 Stage B remains on hold. This decision record and partitioning specification are proposed on `docs/data-0001-partition-plan` for review; no data was partitioned.
 
-**Current phase:** 0 — project foundation. No Rust application or experiments exist.
+**Current phase:** DATA-0001 Stage A planning. No Rust application or experiments exist.
 
-**Task issue:** https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/1
+**Task issue:** https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3
+
+**Approved scientific allocation:** `docs/decisions/SCI-0001-chronological-allocation.md`; [Director approval](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7652858617)
+
+**Partitioning proposal:** `docs/PARTITIONING_SPEC.md`
 
 **Foundation pull request (merged):** https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/2
 
@@ -21,6 +25,7 @@
 - The GitHub repository was empty before PHASE0-0002. Its default branch is `main`.
 - Git 2.52.0, Rust/Cargo 1.96.0 with `x86_64-pc-windows-msvc`, Visual Studio 2019 x64 C++ tools, and Windows SDK 10.0.19041.0 were found locally. A build has not been run.
 - The Project Director supplied `sr_confluence_engine.pine` locally. Codex measured 37,139 bytes and SHA-256 `dece82a529acf667402d8935abfb80f2ad51364df64a8ff845892f7a70eb4069` before and after preserving it at `baselines/sr_confluence_engine.pine`. Its behaviour and performance have not been independently validated.
+- Codex performed a preliminary structural scan of the supplied M15 CSV before block boundaries were assigned; the inspection and limitations are recorded on issue #3. The intact raw file now resides under ignored `data/raw/`; SHA-256 before and after the move was `342ddaff0ba976f46038c3ff7417f0419ecde4e101ff53e0f48205fcf08906e0`. No outcome analysis was performed.
 
 ## Verification provenance
 
@@ -32,13 +37,14 @@
 - Initial instrument XAUUSD; 1H and 4H level detection; 15M entry observation; horizontal support and resistance; rejection as the first setup branch.
 - Offline data import precedes live API integration. No live trading execution.
 - PHASE0-0002 documentation and the byte-preserved baseline are merged on `main`. Further application or scientific work needs a separate approved task.
+- SCI-0001 approves only the 12-block allocation. Exact boundaries, access manifest, warm-up, purge/embargo, and retraining details remain subject to review. Final OOS access requires explicit Director authorization.
 
 ## Blockers and unresolved decisions
 
 - Rejection, acceptance, successful trade, stop-loss distance, reward-to-risk thresholds, indicator scoring, and historical success lack approved definitions.
-- Initial dataset, source export format, date range, cost data, and test period are undecided.
+- Broker/feed identity, exact symbol, export method, source timestamp meaning and UTC/DST mapping, sessions, native overlapping H1/H4 exports, cost-field semantics, partial-bar rules, and approved dataset window remain unresolved. No exact partition boundaries are selected.
 - The local Git Credential Manager fails to load a required `System.Memory` assembly, so Git CLI push is unavailable in this environment. For this documentation task, use the authenticated GitHub connection for remote commits; fetch the remote branch and verify its head and tree against local changes before further edits. Diagnose or repair Git Credential Manager in a separate approved maintenance task. Never place tokens in Git URLs, command arguments, project files, or logs.
 
 ## Next handoff
 
-Review the post-merge state/log update. Then open a separate task for the first XAUUSD offline data import specification and point-in-time validation, including broker timezone, DST and session calendars, symbol precision, and historical feed revisions. Strategy outcomes and thresholds remain unresolved.
+Review SCI-0001 and the proposed partitioning controls. Keep Stage B on hold, request missing broker metadata and native H1/H4 exports, and do not open protected blocks or merge a documentation PR without review. The separate post-merge handoff in draft PR #4 is still unmerged.
