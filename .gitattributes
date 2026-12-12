@@ -1,0 +1,2 @@
+# Preserve the original indicator bytes in Git on every platform.
+baselines/sr_confluence_engine.pine -text
