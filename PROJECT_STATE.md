@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-12 (Asia/Tehran)
 
-**Active task:** DATA-0001 Stage A — sealed MT5 Python acquisition and provenance handoff
+**Active task:** DATA-0001 Stage A — provenance and reconciliation planning
 
-**Status:** The Director-approved 6–4–2 allocation and partitioning proposal remain under review in draft PR #5. A read-only Python acquisition collected native M15, H1, and H4 bars into ignored local storage. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
+**Status:** PRs #4, #5, and #6 were approved and merged into `main` in that order. The Stage A provenance and reconciliation plan is [posted on issue #3](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7653543279) for independent review. SCI-0001 records the Director-approved 6–4–2 allocation; `docs/PARTITIONING_SPEC.md` remains a proposal where decisions are unresolved. Read-only Python acquisition collected native M15, H1, and H4 bars into ignored local storage. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
 
 **Current phase:** DATA-0001 Stage A planning. No Rust application or experiments exist.
 
@@ -16,11 +16,7 @@
 
 **Acquisition tool:** `scripts/mt5_acquire.py`; latest sealed run ID `20261212T142354Z_209daa28`
 
-**Foundation pull request (merged):** https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/2
-
-**Reviewed head:** `b3d0ac00ec8dee7482c38c5f27accadb55284a46`
-
-**Merged `main` commit:** `fb6a071c931bd1c3acf8e23e021550a10ac06f79`
+**Merged handoff PRs:** [#4](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/4) `50aef89c4724158d37584c5fd3378df101cc20a4`; [#5](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/5) `e97abc0ca6a19b05bcc917a74edc7769f9b6c5b5`; [#6](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/6) `aa4c0893b9939d0f6299d1f3b3a86845c9f32709`.
 
 ## Verified observations
 
@@ -30,6 +26,8 @@
 - Codex performed a preliminary structural scan of the supplied M15 CSV before block boundaries were assigned; the inspection and limitations are recorded on issue #3. The intact raw file now resides under ignored `data/raw/`; SHA-256 before and after the move was `342ddaff0ba976f46038c3ff7417f0419ecde4e101ff53e0f48205fcf08906e0`. No outcome analysis was performed.
 - The authorized local Python acquisition used MetaTrader5 package 5.0.5735 and terminal build 6286. Two read-only runs returned identical native M15/H1/H4 file hashes and counts (59,491 / 14,893 / 3,926) within the stated request window, with no reported API errors. Raw rows and broker/terminal metadata remain in ignored local directories; no account-info call or trade operation was made.
 - Those two sealed runs predate the structural checks added after REVIEW-DATA-0001-D. Their unchanged manifests report API status and hashes only; they are not retroactively structurally validated or research-ready. New acquisition runs will report validation failures and explicit unverified provenance flags.
+- The Project Director reports the currently connected MT5 provider as MetaQuotes Ltd and the displayed server as MetaQuotes Ltd-Demo. This identifies the reported current UI connection only; historical feed provenance remains unverified. Official MT5 Python documentation and recent MQL5 forum observations disagree about timestamp interpretation. Native integer timestamps remain unmodified; their `time_utc` rendering is not accepted as verified UTC.
+- The Project Director [confirms](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7653602320) that the original `XAUUSD_M15_history.csv` was exported via Python from MetaQuotes Ltd-Demo, the same reported server as the newer native acquisition. This is Director-reported export provenance, not independent verification of the historical server/feed chain, original exporter/version, or bar-by-bar parity.
 
 ## Verification provenance
 
@@ -41,15 +39,15 @@
 - Initial instrument XAUUSD; 1H and 4H level detection; 15M entry observation; horizontal support and resistance; rejection as the first setup branch.
 - Offline data import precedes live API integration. No live trading execution.
 - PHASE0-0002 documentation and the byte-preserved baseline are merged on `main`. Further application or scientific work needs a separate approved task.
-- SCI-0001 approves only the 12-block allocation. Exact boundaries, access manifest, warm-up, purge/embargo, and retraining details remain subject to review. Final OOS access requires explicit Director authorization.
-- The Project Director authorized a Stage A Python history acquisition only; it does not authorize Stage B Rust implementation, research use of acquired bars, protected-sample analysis, or merging draft PRs.
+- SCI-0001 approves only the 12-block allocation. Exact boundaries, access manifest, warm-up, purge/embargo, and retraining details remain unresolved. Final OOS integrity checks, model evaluation, and result disclosure each require separate Director authorization.
+- The Project Director authorized Stage A Python history acquisition and the ordered merges of PRs #4, #5, and #6. Stage B Rust implementation, research use of acquired bars, and protected-sample analysis remain unauthorized.
 
 ## Blockers and unresolved decisions
 
 - Rejection, acceptance, successful trade, stop-loss distance, reward-to-risk thresholds, indicator scoring, and historical success lack approved definitions.
-- Native H1/H4 exports were acquired from the currently connected terminal, but their same-feed relationship to the older M15 CSV is unverified. The broker server identifier was not exposed by the permitted terminal-info call; no account-info call was made. Historical timezone/DST and session rules, timestamp provenance for the older CSV, spread semantics, partial-bar rules, historical feed revisions, and approved research window remain unresolved. The acquisition queried only the older CSV's naive timestamp span plus a seven-day margin; it does not prove complete terminal or broker history. No exact partition boundaries are selected.
+- Native H1/H4 exports were acquired from the currently connected terminal. The Director reports the older M15 CSV came from the same server, but independent historical feed identity and bar-by-bar parity remain unverified. The server identifier was not exposed by the permitted terminal-info call; no account-info call was made. Historical timezone/DST and session rules, older CSV timestamp interpretation, spread semantics, partial-bar rules, possible historical feed revisions, and the approved research window remain unresolved. The acquisition queried only the older CSV's naive timestamp span plus a seven-day margin; it does not prove complete terminal or broker history. No exact partition boundaries are selected.
 - The local Git Credential Manager fails to load a required `System.Memory` assembly, so Git CLI push is unavailable in this environment. For this documentation task, use the authenticated GitHub connection for remote commits; fetch the remote branch and verify its head and tree against local changes before further edits. Diagnose or repair Git Credential Manager in a separate approved maintenance task. Never place tokens in Git URLs, command arguments, project files, or logs.
 
 ## Next handoff
 
-Review the acquisition handoff and existing SCI-0001 partitioning proposal. Keep Stage B on hold, obtain the broker server ID and historical timezone/DST, session, timestamp, spread, completeness, and feed-provenance evidence from the Director or broker, and do not open protected blocks or merge any draft PR. Draft PRs #4 and #5 remain separate dependencies.
+Await independent review and Director approval of the [Stage A plan](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7653543279) before any offline validation or raw-row reconciliation. Obtain historical timezone/DST, session, timestamp, spread, completeness, and feed-provenance evidence from the provider. Preserve protected blocks and keep Stage B on hold. The two earlier sealed acquisition runs predate structural validation and are not certified by the merged code.
