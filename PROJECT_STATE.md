@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-12 (Asia/Tehran)
 
-**Active task:** DATA-0001 Stage A — scientific allocation record and partitioning plan
+**Active task:** DATA-0001 Stage A — sealed MT5 Python acquisition and provenance handoff
 
-**Status:** The Project Director approved chronological S01–S12 allocation (6 development, 4 walk-forward, 2 final OOS). DATA-0001 Stage B remains on hold. This decision record and partitioning specification are proposed on `docs/data-0001-partition-plan` for review; no data was partitioned.
+**Status:** The Director-approved 6–4–2 allocation and partitioning proposal remain under review in draft PR #5. A read-only Python acquisition collected native M15, H1, and H4 bars into ignored local storage. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
 
 **Current phase:** DATA-0001 Stage A planning. No Rust application or experiments exist.
 
@@ -13,6 +13,8 @@
 **Approved scientific allocation:** `docs/decisions/SCI-0001-chronological-allocation.md`; [Director approval](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7652858617)
 
 **Partitioning proposal:** `docs/PARTITIONING_SPEC.md`
+
+**Acquisition tool:** `scripts/mt5_acquire.py`; latest sealed run ID `20261212T142354Z_209daa28`
 
 **Foundation pull request (merged):** https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/2
 
@@ -26,6 +28,7 @@
 - Git 2.52.0, Rust/Cargo 1.96.0 with `x86_64-pc-windows-msvc`, Visual Studio 2019 x64 C++ tools, and Windows SDK 10.0.19041.0 were found locally. A build has not been run.
 - The Project Director supplied `sr_confluence_engine.pine` locally. Codex measured 37,139 bytes and SHA-256 `dece82a529acf667402d8935abfb80f2ad51364df64a8ff845892f7a70eb4069` before and after preserving it at `baselines/sr_confluence_engine.pine`. Its behaviour and performance have not been independently validated.
 - Codex performed a preliminary structural scan of the supplied M15 CSV before block boundaries were assigned; the inspection and limitations are recorded on issue #3. The intact raw file now resides under ignored `data/raw/`; SHA-256 before and after the move was `342ddaff0ba976f46038c3ff7417f0419ecde4e101ff53e0f48205fcf08906e0`. No outcome analysis was performed.
+- The authorized local Python acquisition used MetaTrader5 package 5.0.5735 and terminal build 6286. Two read-only runs returned identical native M15/H1/H4 file hashes and counts (59,491 / 14,893 / 3,926) within the stated request window, with no reported API errors. Raw rows and broker/terminal metadata remain in ignored local directories; no account-info call or trade operation was made.
 
 ## Verification provenance
 
@@ -38,13 +41,14 @@
 - Offline data import precedes live API integration. No live trading execution.
 - PHASE0-0002 documentation and the byte-preserved baseline are merged on `main`. Further application or scientific work needs a separate approved task.
 - SCI-0001 approves only the 12-block allocation. Exact boundaries, access manifest, warm-up, purge/embargo, and retraining details remain subject to review. Final OOS access requires explicit Director authorization.
+- The Project Director authorized a Stage A Python history acquisition only; it does not authorize Stage B Rust implementation, research use of acquired bars, protected-sample analysis, or merging draft PRs.
 
 ## Blockers and unresolved decisions
 
 - Rejection, acceptance, successful trade, stop-loss distance, reward-to-risk thresholds, indicator scoring, and historical success lack approved definitions.
-- Broker/feed identity, exact symbol, export method, source timestamp meaning and UTC/DST mapping, sessions, native overlapping H1/H4 exports, cost-field semantics, partial-bar rules, and approved dataset window remain unresolved. No exact partition boundaries are selected.
+- Native H1/H4 exports were acquired from the currently connected terminal, but their same-feed relationship to the older M15 CSV is unverified. The broker server identifier was not exposed by the permitted terminal-info call; no account-info call was made. Historical timezone/DST and session rules, timestamp provenance for the older CSV, spread semantics, partial-bar rules, historical feed revisions, and approved research window remain unresolved. The acquisition queried only the older CSV's naive timestamp span plus a seven-day margin; it does not prove complete terminal or broker history. No exact partition boundaries are selected.
 - The local Git Credential Manager fails to load a required `System.Memory` assembly, so Git CLI push is unavailable in this environment. For this documentation task, use the authenticated GitHub connection for remote commits; fetch the remote branch and verify its head and tree against local changes before further edits. Diagnose or repair Git Credential Manager in a separate approved maintenance task. Never place tokens in Git URLs, command arguments, project files, or logs.
 
 ## Next handoff
 
-Review SCI-0001 and the proposed partitioning controls. Keep Stage B on hold, request missing broker metadata and native H1/H4 exports, and do not open protected blocks or merge a documentation PR without review. The separate post-merge handoff in draft PR #4 is still unmerged.
+Review the acquisition handoff and existing SCI-0001 partitioning proposal. Keep Stage B on hold, obtain the broker server ID and historical timezone/DST, session, timestamp, spread, completeness, and feed-provenance evidence from the Director or broker, and do not open protected blocks or merge any draft PR. Draft PRs #4 and #5 remain separate dependencies.
