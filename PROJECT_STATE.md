@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-12 (Asia/Tehran)
 
-**Active task:** DATA-0001 Stage A — sealed MT5 Python acquisition and provenance handoff
+**Active task:** DATA-0001 Stage A — provenance and reconciliation planning
 
-**Status:** PRs #4, #5, and #6 were approved and merged into `main` in that order. SCI-0001 records the Director-approved 6–4–2 allocation; `docs/PARTITIONING_SPEC.md` remains a proposal where decisions are unresolved. Read-only Python acquisition collected native M15, H1, and H4 bars into ignored local storage. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
+**Status:** PRs #4, #5, and #6 were approved and merged into `main` in that order. The Stage A provenance and reconciliation plan is [posted on issue #3](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7653543279) for independent review. SCI-0001 records the Director-approved 6–4–2 allocation; `docs/PARTITIONING_SPEC.md` remains a proposal where decisions are unresolved. Read-only Python acquisition collected native M15, H1, and H4 bars into ignored local storage. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
 
 **Current phase:** DATA-0001 Stage A planning. No Rust application or experiments exist.
 
@@ -26,6 +26,7 @@
 - Codex performed a preliminary structural scan of the supplied M15 CSV before block boundaries were assigned; the inspection and limitations are recorded on issue #3. The intact raw file now resides under ignored `data/raw/`; SHA-256 before and after the move was `342ddaff0ba976f46038c3ff7417f0419ecde4e101ff53e0f48205fcf08906e0`. No outcome analysis was performed.
 - The authorized local Python acquisition used MetaTrader5 package 5.0.5735 and terminal build 6286. Two read-only runs returned identical native M15/H1/H4 file hashes and counts (59,491 / 14,893 / 3,926) within the stated request window, with no reported API errors. Raw rows and broker/terminal metadata remain in ignored local directories; no account-info call or trade operation was made.
 - Those two sealed runs predate the structural checks added after REVIEW-DATA-0001-D. Their unchanged manifests report API status and hashes only; they are not retroactively structurally validated or research-ready. New acquisition runs will report validation failures and explicit unverified provenance flags.
+- The Project Director reports the currently connected MT5 provider as MetaQuotes Ltd and the displayed server as MetaQuotes Ltd-Demo. This identifies the reported current UI connection only; historical feed provenance remains unverified. Official MT5 Python documentation and recent MQL5 forum observations disagree about timestamp interpretation. Native integer timestamps remain unmodified; their `time_utc` rendering is not accepted as verified UTC.
 
 ## Verification provenance
 
@@ -48,4 +49,4 @@
 
 ## Next handoff
 
-Keep Stage B on hold. Obtain broker server identity and historical timezone/DST, session, timestamp, spread, completeness, and feed-provenance evidence from the Director or broker. Preserve protected blocks. The two earlier sealed acquisition runs predate structural validation and are not certified by the merged code.
+Await independent review and Director approval of the [Stage A plan](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7653543279) before any offline validation or raw-row reconciliation. Obtain historical timezone/DST, session, timestamp, spread, completeness, and feed-provenance evidence from the provider. Preserve protected blocks and keep Stage B on hold. The two earlier sealed acquisition runs predate structural validation and are not certified by the merged code.
