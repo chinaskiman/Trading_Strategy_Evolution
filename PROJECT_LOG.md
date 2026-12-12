@@ -28,3 +28,11 @@ Chronological work history. Dates use the Project Director's Asia/Tehran timezon
 - **Known issue:** Git CLI push remains blocked by Git Credential Manager's missing `System.Memory` assembly. Remote updates use the authenticated GitHub connection, followed by local fetch and tree verification. Tokens are not stored in files or passed as command arguments.
 - **Next:** Submit the focused commit to `bootstrap/project-foundation`, update PR #2, and await independent re-review without merging.
 
+## 2026-12-12 — PHASE0-0002 merged; post-merge handoff prepared
+
+- **Files changed:** `PROJECT_STATE.md` and `PROJECT_LOG.md` on `docs/phase0-post-merge-state`; no Pine or application file changed.
+- **What and why:** REVIEW-0003 approved corrected head `b3d0ac00ec8dee7482c38c5f27accadb55284a46`; the Project Director authorized merge of PR #2. GitHub merged it into `main` as `fb6a071c931bd1c3acf8e23e021550a10ac06f79`. This entry and the state update replace the stale pre-merge handoff.
+- **Commands and checks:** Codex fetched `main`, verified the merge commit has the expected base and reviewed feature head as parents, and compared the merged Pine Git blob with the reviewed branch blob; both were `46d0ff4db09745424f57906b45ee79b97cb71740`. Documentation diff and working-tree checks were performed before publishing this handoff. No Rust build or CI check was run.
+- **Known issue:** Git CLI push remains blocked by the local Git Credential Manager `System.Memory` failure. The authenticated GitHub connection is used for remote writes, followed by local fetch and tree comparison. No token is stored in project files or command arguments.
+- **Next:** Review this post-merge state/log update. Create a separate task for an offline XAUUSD data import specification; keep strategy outcome rules and thresholds unresolved.
+
