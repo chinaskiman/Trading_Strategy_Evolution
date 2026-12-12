@@ -19,3 +19,12 @@ Chronological work history. Dates use the Project Director's Asia/Tehran timezon
 - **Known issue:** Installed Git Credential Manager fails while loading `System.Memory`; Git CLI push is unavailable. The authenticated GitHub connection is available for remote writes.
 - **Next:** Verify the foundation, commit and publish the feature branch, then open a draft PR for independent review. Do not merge before review.
 
+## 2026-12-12 — REVIEW-0002 corrections prepared for independent re-review
+
+- **Files changed:** `AGENTS.md`, `PROJECT_STATE.md`, `PROJECT_LOG.md`.
+- **What and why:** Addressed all four required review corrections: current PR and review status; authorized creation of missing governance files and explicit reading of the collaboration protocol; a safe Git Credential Manager repair/workaround plan; and attribution of local checks versus ChatGPT's remote inspection. No application or scientific rules changed.
+- **Review reference:** https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/2#issuecomment-7652524541 reviewed commit `36683be6a6844611dd2d92af5ca325a6c8d62e22`. Draft PR #2 remains open and unmerged.
+- **Commands and checks:** Before editing, Codex read the project notes and collaboration protocol, fetched `main` and `bootstrap/project-foundation`, confirmed local `HEAD` matched remote head, confirmed a clean working tree, and remeasured the Pine SHA-256. After editing, Codex checked the documentation diff and repeated the baseline and Git whitespace checks; actual results are recorded in the revised implementation report. ChatGPT's REVIEW-0002 inspected repository content and Git blob remotely but did not recompute the raw-file SHA-256, run a Rust build, or run CI.
+- **Known issue:** Git CLI push remains blocked by Git Credential Manager's missing `System.Memory` assembly. Remote updates use the authenticated GitHub connection, followed by local fetch and tree verification. Tokens are not stored in files or passed as command arguments.
+- **Next:** Submit the focused commit to `bootstrap/project-foundation`, update PR #2, and await independent re-review without merging.
+
