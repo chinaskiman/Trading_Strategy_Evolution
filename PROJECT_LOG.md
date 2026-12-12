@@ -86,3 +86,10 @@ Chronological work history. Dates use the Project Director's Asia/Tehran timezon
 - **Known issues:** Historical feed provenance, broker-backed timestamp/DST and session rules, original CSV export method, same-feed status, partial bars, spread semantics, completeness, final source selection, and Stage B authorization remain unresolved.
 - **Next:** Obtain the Director and provider evidence listed on issue #3. Await independent review and scoped access authorizations before any data processing; keep Stage B on hold.
 
+## 2026-12-12 — DATA-0001 Director-reported original M15 provenance
+
+- **Files changed:** `PROJECT_STATE.md` and this append-only `PROJECT_LOG.md` entry on draft PR #7. No raw export, private manifest, script, test, or partitioning document changed.
+- **What and why:** Addressed [REVIEW-DATA-0001-F](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/7#issuecomment-7653604762) using the [Director's clarification](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7653602320): original `XAUUSD_M15_history.csv` was exported via Python from MetaQuotes Ltd-Demo, the same reported server as the newer native acquisition. Recorded this as Director-reported export provenance. Original exporter/version, historical server/feed chain, timestamp interpretation, historical sessions, possible feed revisions, and bar-by-bar parity remain unverified.
+- **Checks and result:** Confirmed the review, Director comment, PR #7 head and clean local working tree before editing. The focused documentation diff and whitespace/changed-file checks are reported with the correction commit. No data validation, raw-row access, Stage B implementation, or merge was performed.
+- **Next:** Commit the two-file clarification to PR #7 and request independent re-review. Continue Stage A planning only; keep Stage B on hold.
+
