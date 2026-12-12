@@ -2,11 +2,11 @@
 
 **Updated:** 2026-12-12 (Asia/Tehran)
 
-**Active task:** DATA-0001 Stage A — provenance and reconciliation planning
+**Active task:** DATA-0001 Stage A — offline structural validator implementation
 
-**Status:** PRs #4, #5, and #6 were approved and merged into `main` in that order. The Stage A provenance and reconciliation plan is [posted on issue #3](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7653543279) for independent review. SCI-0001 records the Director-approved 6–4–2 allocation; `docs/PARTITIONING_SPEC.md` remains a proposal where decisions are unresolved. Read-only Python acquisition collected native M15, H1, and H4 bars into ignored local storage. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
+**Status:** PR #7 was independently approved and Director-authorized for merge, then merged into `main` as `960de51930f4d8b68d8103e3f41e5a66416eb35e`. Draft PR #8 proposes an offline validator. REVIEW-DATA-0001-I requested a historical manifest compatibility check; metadata-only inspection found the expected `acquired` and chunk schema, and synthetic coverage is prepared for re-review. No validator run against market data is authorized. SCI-0001 records the Director-approved 6–4–2 allocation; `docs/PARTITIONING_SPEC.md` remains a proposal where decisions are unresolved. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
 
-**Current phase:** DATA-0001 Stage A planning. No Rust application or experiments exist.
+**Current phase:** DATA-0001 Stage A validator implementation for review. No Rust application or experiments exist.
 
 **Task issue:** https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3
 
@@ -15,6 +15,8 @@
 **Partitioning proposal:** `docs/PARTITIONING_SPEC.md`
 
 **Acquisition tool:** `scripts/mt5_acquire.py`; latest sealed run ID `20261212T142354Z_209daa28`
+
+**Offline validator:** `scripts/mt5_validate.py` in draft PR #8 (synthetic tests only; no real-data execution grant). Its offline grant and separate steward review files are attestations, not machine authentication of Director approval. The steward must independently verify the cited Director decision outside the CLI before any execution.
 
 **Merged handoff PRs:** [#4](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/4) `50aef89c4724158d37584c5fd3378df101cc20a4`; [#5](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/5) `e97abc0ca6a19b05bcc917a74edc7769f9b6c5b5`; [#6](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/6) `aa4c0893b9939d0f6299d1f3b3a86845c9f32709`.
 
@@ -28,6 +30,7 @@
 - Those two sealed runs predate the structural checks added after REVIEW-DATA-0001-D. Their unchanged manifests report API status and hashes only; they are not retroactively structurally validated or research-ready. New acquisition runs will report validation failures and explicit unverified provenance flags.
 - The Project Director reports the currently connected MT5 provider as MetaQuotes Ltd and the displayed server as MetaQuotes Ltd-Demo. This identifies the reported current UI connection only; historical feed provenance remains unverified. Official MT5 Python documentation and recent MQL5 forum observations disagree about timestamp interpretation. Native integer timestamps remain unmodified; their `time_utc` rendering is not accepted as verified UTC.
 - The Project Director [confirms](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7653602320) that the original `XAUUSD_M15_history.csv` was exported via Python from MetaQuotes Ltd-Demo, the same reported server as the newer native acquisition. This is Director-reported export provenance, not independent verification of the historical server/feed chain, original exporter/version, or bar-by-bar parity.
+- A metadata-only read of the immutable latest acquisition manifest found SHA-256 `a72e5388c17439b7bd828b6268ccb47ff677b29eba862003ba503738f1731ddb`. It has run-level request bounds, three `acquired` timeframe records with 31 chunks each, declared row/file hashes and sizes, and per-chunk row counts and first/last timestamp fields. Its declared chunk accounting is internally consistent. This inspection did not read native CSV rows or certify the prior acquisition's structural validity or chunk provenance.
 
 ## Verification provenance
 
@@ -50,4 +53,4 @@
 
 ## Next handoff
 
-Await independent review and Director approval of the [Stage A plan](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7653543279) before any offline validation or raw-row reconciliation. Obtain historical timezone/DST, session, timestamp, spread, completeness, and feed-provenance evidence from the provider. Preserve protected blocks and keep Stage B on hold. The two earlier sealed acquisition runs predate structural validation and are not certified by the merged code.
+Obtain independent re-review of PR #8's focused hardening. A separate, scoped Director integrity grant and independently checked steward attestation are required before any real-data run, including potentially protected rows. A completed report requires a private completion marker; partial reports after interruption or power loss must be quarantined and reviewed by the steward. Do not compare market prices, normalize timestamps, aggregate timeframes, partition data, or implement Stage B. Obtain historical timezone/DST, session, timestamp, spread, completeness, and feed-provenance evidence from the provider. The two earlier sealed acquisition runs remain unvalidated and are not certified by implementation or synthetic tests.
