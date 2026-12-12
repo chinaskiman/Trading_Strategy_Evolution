@@ -2,11 +2,11 @@
 
 **Updated:** 2026-12-12 (Asia/Tehran)
 
-**Active task:** DATA-0001 Stage A — provenance and reconciliation planning
+**Active task:** DATA-0001 Stage A — offline structural validator implementation
 
-**Status:** PRs #4, #5, and #6 were approved and merged into `main` in that order. The Stage A provenance and reconciliation plan is [posted on issue #3](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7653543279) for independent review. SCI-0001 records the Director-approved 6–4–2 allocation; `docs/PARTITIONING_SPEC.md` remains a proposal where decisions are unresolved. Read-only Python acquisition collected native M15, H1, and H4 bars into ignored local storage. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
+**Status:** PR #7 was independently approved and Director-authorized for merge, then merged into `main` as `960de51930f4d8b68d8103e3f41e5a66416eb35e`. A standalone offline validator and synthetic tests are being prepared for review on a separate branch. No validator run against market data is authorized. SCI-0001 records the Director-approved 6–4–2 allocation; `docs/PARTITIONING_SPEC.md` remains a proposal where decisions are unresolved. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
 
-**Current phase:** DATA-0001 Stage A planning. No Rust application or experiments exist.
+**Current phase:** DATA-0001 Stage A validator implementation for review. No Rust application or experiments exist.
 
 **Task issue:** https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3
 
@@ -15,6 +15,8 @@
 **Partitioning proposal:** `docs/PARTITIONING_SPEC.md`
 
 **Acquisition tool:** `scripts/mt5_acquire.py`; latest sealed run ID `20261212T142354Z_209daa28`
+
+**Offline validator:** `scripts/mt5_validate.py` (synthetic tests only; no real-data execution grant)
 
 **Merged handoff PRs:** [#4](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/4) `50aef89c4724158d37584c5fd3378df101cc20a4`; [#5](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/5) `e97abc0ca6a19b05bcc917a74edc7769f9b6c5b5`; [#6](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/6) `aa4c0893b9939d0f6299d1f3b3a86845c9f32709`.
 
@@ -50,4 +52,4 @@
 
 ## Next handoff
 
-Await independent review and Director approval of the [Stage A plan](https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7653543279) before any offline validation or raw-row reconciliation. Obtain historical timezone/DST, session, timestamp, spread, completeness, and feed-provenance evidence from the provider. Preserve protected blocks and keep Stage B on hold. The two earlier sealed acquisition runs predate structural validation and are not certified by the merged code.
+Obtain independent review of the offline validator. A separate, scoped Director integrity grant is required before any real-data run, including potentially protected rows. Do not compare market prices, normalize timestamps, aggregate timeframes, partition data, or implement Stage B. Obtain historical timezone/DST, session, timestamp, spread, completeness, and feed-provenance evidence from the provider. The two earlier sealed acquisition runs remain unvalidated and are not certified by the validator's implementation or synthetic tests.
