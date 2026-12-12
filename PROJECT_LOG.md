@@ -36,3 +36,12 @@ Chronological work history. Dates use the Project Director's Asia/Tehran timezon
 - **Known issue:** Git CLI push remains blocked by the local Git Credential Manager `System.Memory` failure. The authenticated GitHub connection is used for remote writes, followed by local fetch and tree comparison. No token is stored in project files or command arguments.
 - **Next:** Review this post-merge state/log update. Create a separate task for an offline XAUUSD data import specification; keep strategy outcome rules and thresholds unresolved.
 
+## 2026-12-12 — DATA-0001 Stage A chronological allocation recorded
+
+- **Files changed:** Added `docs/decisions/SCI-0001-chronological-allocation.md` and `docs/PARTITIONING_SPEC.md`; updated `PROJECT_STATE.md` and appended this `PROJECT_LOG.md` entry. The intact raw `XAUUSD_M15_history.csv` was moved locally into ignored `data/raw/`; it was not staged or partitioned.
+- **What and why:** Recorded the Director-approved chronological 6–4–2 allocation separately from proposed operational controls for access, leakage, warm-up, purge/embargo, and walk-forward retraining. Exact boundaries and horizons remain open. Stage B remains on hold.
+- **Decision source:** https://github.com/chinaskiman/Trading_Strategy_Evolution/issues/3#issuecomment-7652858617. The earlier preliminary whole-file structural scan is disclosed on issue #3; no protected-sample outcome analysis was performed.
+- **Checks:** Raw CSV SHA-256 before/after move: `342ddaff0ba976f46038c3ff7417f0419ecde4e101ff53e0f48205fcf08906e0`; `git check-ignore` confirmed `data/raw/` is ignored. Documentation diff/working-tree checks are reported in the associated review PR. No application build or tests were run.
+- **Known issues:** Broker timestamp provenance and session mapping, native overlapping H1/H4 exports, and related metadata remain missing. Git CLI push remains blocked by Git Credential Manager; remote documentation commits use the authenticated GitHub connection with local fetch/tree verification.
+- **Next:** Obtain and review missing metadata and exports; obtain independent review of the proposed partitioning controls. No data split, protected-sample analysis, Stage B code, or merge is authorized by this entry.
+
