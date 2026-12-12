@@ -4,7 +4,7 @@
 
 **Active task:** DATA-0001 Stage A — offline structural validator implementation
 
-**Status:** PR #7 was independently approved and Director-authorized for merge, then merged into `main` as `960de51930f4d8b68d8103e3f41e5a66416eb35e`. A standalone offline validator and synthetic tests are being prepared for review on a separate branch. No validator run against market data is authorized. SCI-0001 records the Director-approved 6–4–2 allocation; `docs/PARTITIONING_SPEC.md` remains a proposal where decisions are unresolved. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
+**Status:** PR #7 was independently approved and Director-authorized for merge, then merged into `main` as `960de51930f4d8b68d8103e3f41e5a66416eb35e`. Draft PR #8 proposes an offline validator; REVIEW-DATA-0001-H requested focused hardening, now prepared for re-review. No validator run against market data is authorized. SCI-0001 records the Director-approved 6–4–2 allocation; `docs/PARTITIONING_SPEC.md` remains a proposal where decisions are unresolved. DATA-0001 Stage B remains on hold; no data was partitioned or analyzed for outcomes.
 
 **Current phase:** DATA-0001 Stage A validator implementation for review. No Rust application or experiments exist.
 
@@ -16,7 +16,7 @@
 
 **Acquisition tool:** `scripts/mt5_acquire.py`; latest sealed run ID `20261212T142354Z_209daa28`
 
-**Offline validator:** `scripts/mt5_validate.py` (synthetic tests only; no real-data execution grant)
+**Offline validator:** `scripts/mt5_validate.py` in draft PR #8 (synthetic tests only; no real-data execution grant). Its offline grant and separate steward review files are attestations, not machine authentication of Director approval. The steward must independently verify the cited Director decision outside the CLI before any execution.
 
 **Merged handoff PRs:** [#4](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/4) `50aef89c4724158d37584c5fd3378df101cc20a4`; [#5](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/5) `e97abc0ca6a19b05bcc917a74edc7769f9b6c5b5`; [#6](https://github.com/chinaskiman/Trading_Strategy_Evolution/pull/6) `aa4c0893b9939d0f6299d1f3b3a86845c9f32709`.
 
@@ -52,4 +52,4 @@
 
 ## Next handoff
 
-Obtain independent review of the offline validator. A separate, scoped Director integrity grant is required before any real-data run, including potentially protected rows. Do not compare market prices, normalize timestamps, aggregate timeframes, partition data, or implement Stage B. Obtain historical timezone/DST, session, timestamp, spread, completeness, and feed-provenance evidence from the provider. The two earlier sealed acquisition runs remain unvalidated and are not certified by the validator's implementation or synthetic tests.
+Obtain independent re-review of PR #8's focused hardening. A separate, scoped Director integrity grant and independently checked steward attestation are required before any real-data run, including potentially protected rows. A completed report requires a private completion marker; partial reports after interruption or power loss must be quarantined and reviewed by the steward. Do not compare market prices, normalize timestamps, aggregate timeframes, partition data, or implement Stage B. Obtain historical timezone/DST, session, timestamp, spread, completeness, and feed-provenance evidence from the provider. The two earlier sealed acquisition runs remain unvalidated and are not certified by implementation or synthetic tests.
